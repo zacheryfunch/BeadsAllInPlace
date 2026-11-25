@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bead Sort">
+<meta name="theme-color" content="#1d1b3a">
+<title>Bead Sort (backup)</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231d1b3a'/%3E%3Crect x='60' y='30' width='60' height='125' rx='30' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='6'/%3E%3Ccircle cx='90' cy='127' r='22' fill='%23ff5d73'/%3E%3Ccircle cx='90' cy='83' r='22' fill='%23ffc93c'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg1: #1d1b3a; --bg2: #3a2f6b;
+    --glass: rgba(255,255,255,.10); --glass-edge: rgba(255,255,255,.45);
+    --text: #fff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    color: var(--text);
+    font-family: -apple-system, "SF Pro Rounded", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg1);
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px 4px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .5px; }
+  .level { font-size: 18px; font-weight: 700; background: var(--glass); padding: 6px 14px; border-radius: 999px; }
+  .moves { text-align: center; opacity: .75; font-size: 15px; height: 20px; }
+  #board {
+    flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    gap: var(--gapY) var(--gapX); padding: 10px;
+  }
+  .tube {
+    position: relative; width: var(--tubeW); height: var(--tubeH);
+    display: flex; flex-direction: column-reverse; align-items: center;
+    padding: var(--pad) 0; gap: var(--beadGap);
+    border: 3px solid var(--glass-edge); border-top: none;
+    border-radius: 0 0 calc(var(--tubeW) / 2) calc(var(--tubeW) / 2);
+    background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.16) 30%, rgba(255,255,255,.05));
+    transition: transform .18s ease, box-shadow .18s;
+    cursor: pointer;
+  }
+  .tube::before { /* rim */
+    content: ""; position: absolute; top: -3px; left: -9px; right: -9px; height: 8px;
+    border-radius: 4px; background: var(--glass-edge);
+  }
+  .tube.selected { transform: translateY(-10px); box-shadow: 0 0 22px rgba(255,230,120,.55); }
+  .tube.done { border-color: #7dffb0; box-shadow: 0 0 18px rgba(125,255,176,.45); }
+  .tube.done::before { background: #7dffb0; }
+  .tube.shake { animation: shake .3s; }
+  @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .bead {
+    width: var(--bead); height: var(--bead); border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--bead) * .42); color: rgba(0,0,0,.35); font-weight: 900;
+    box-shadow: inset -4px -5px 8px rgba(0,0,0,.28), inset 4px 4px 7px rgba(255,255,255,.55), 0 2px 4px rgba(0,0,0,.3);
+    transition: transform .2s cubic-bezier(.3,1.6,.5,1);
+  }
+  .bead svg { width: 100%; height: 100%; position: relative; }
+  .bead.edge { outline: 2px solid rgba(255,255,255,.55); outline-offset: -2px; }
+  .bead.lift { transform: translateY(calc(var(--lift) * -1)); }
+  .bead.pop { animation: pop .25s; }
+  @keyframes pop { 0%{transform:scale(.6)} 70%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  footer { display: flex; justify-content: center; gap: 12px; padding: 10px 12px 18px; }
+  button {
+    font: inherit; font-size: 17px; font-weight: 700; color: var(--text);
+    background: var(--glass); border: 2px solid rgba(255,255,255,.25);
+    border-radius: 18px; padding: 12px 16px; min-width: 76px;
+  }
+  button:active { transform: scale(.95); }
+  button:disabled { opacity: .35; }
+  #win {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10,8,30,.6); z-index: 10;
+  }
+  #win.show { display: flex; }
+  .card { background: #fff; color: #2b2550; border-radius: 28px; padding: 28px 30px; text-align: center; width: min(320px, 85vw); animation: pop .35s; }
+  .pills { display: flex; gap: 8px; }
+  #sky { position: fixed; inset: -24px; z-index: -2; transition: background 1.2s ease;
+    background: radial-gradient(circle at 30% 10%, var(--bg2), var(--bg1) 70%); }
+  #fx { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .quake #sky, .quake #fx { animation: quake .12s infinite; }
+  @keyframes quake { 0%{transform:translate(0,0)} 25%{transform:translate(-7px,4px)} 50%{transform:translate(6px,-5px)} 75%{transform:translate(-4px,-6px)} 100%{transform:translate(5px,6px)} }
+  .frozen { --text: #12324d; }
+  .frozen .level, .frozen button { background: rgba(255,255,255,.45); border-color: rgba(18,50,77,.25); }
+  .frozen .tube { --glass-edge: rgba(18,50,77,.45); }
+  .frozen .moves .stars, .frozen .total { color: #b07800; }
+  .frozen .clock { background: rgba(255,255,255,.55); }
+  .frozen .moves.over b:first-child { color: #c0392b; }
+  .stats { display: flex; justify-content: center; gap: 14px; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .stats { align-items: center; }
+  button.toggle { min-width: 0; padding: 2px 8px; font-size: 18px; border-radius: 999px; border-width: 1px; }
+  button.toggle.off { opacity: .35; text-decoration: line-through; }
+  .clock { background: var(--glass); padding: 3px 10px; border-radius: 999px; transition: color .2s, background .2s; }
+  .clock.fast { background: #ff5a1f; color: #fff; }
+  .clock.slow { background: #8fd3ff; color: #12324d; }
+  #banner { position: fixed; left: 0; right: 0; top: 38%; text-align: center; font-size: 46px; font-weight: 900; z-index: 9;
+    pointer-events: none; opacity: 0; text-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  #banner.show { animation: banner 1.8s ease forwards; }
+  @keyframes banner { 0%{opacity:0;transform:scale(.4)} 15%{opacity:1;transform:scale(1.15)} 25%{transform:scale(1)} 75%{opacity:1} 100%{opacity:0;transform:scale(1.05)} }
+  .total { color: #ffd54a; }
+  .moves { font-size: 16px; opacity: .9; height: 22px; transition: color .2s; }
+  .moves .stars { color: #ffd54a; letter-spacing: 2px; }
+  .moves.over b:first-child { color: #ff9b9b; }
+  .winstars { font-size: 54px; letter-spacing: 6px; line-height: 1; }
+  .winstars span { color: #e3e0f0; display: inline-block; }
+  .winstars span.on { color: #ffc93c; animation: starIn .45s both; text-shadow: 0 2px 6px rgba(255,170,0,.4); }
+  @keyframes starIn { 0%{transform:scale(0) rotate(-90deg)} 70%{transform:scale(1.3)} 100%{transform:scale(1)} }
+  .card button.ghost { background: none; color: #6b62a8; margin-top: 8px; font-size: 16px; padding: 8px; }
+  .card h2 { margin: 6px 0 4px; font-size: 28px; }
+  .card p { margin: 0 0 18px; opacity: .7; }
+  .card button { background: #ff5d73; border: none; color: #fff; width: 100%; font-size: 20px; padding: 14px; }
+  canvas { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
+  .hint { text-align: center; font-size: 14px; opacity: .6; height: 18px; }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="fx"></canvas>
+<div id="banner"></div>
+<header>
+  <h1>Bead Sort</h1>
+  <div class="pills"><div class="level total" id="total">★ 0</div><div class="level" id="level">Level 1</div></div>
+</header>
+<div class="moves" id="moves"></div>
+<div class="stats"><button class="toggle" id="sfxBtn" aria-label="Sound effects">🔊</button><span class="clock" id="levelClock">⏱ 0:00</span><span class="clock" id="moveClock">This move 0.0s</span><button class="toggle" id="musicBtn" aria-label="Music">🎵</button></div>
+<div class="hint" id="hint">Tap a tube, then tap where the beads should go</div>
+<div id="board"></div>
+<footer>
+  <button id="undo">↶ Undo</button>
+  <button id="restart">⟳ Restart</button>
+  <button id="extra">＋ Tube</button>
+</footer>
+<div id="win"><div class="card">
+  <div class="winstars" id="winStars"></div>
+  <h2>Sorted!</h2>
+  <p id="winText"></p>
+  <button id="next">Next level ▶</button>
+  <button id="retry" class="ghost">⟳ Try for 3 stars</button>
+</div></div>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  // ColorSym colour-blind symbols. Basics: red = dot, yellow = line, blue = arrow,
+  // white = ring, black = filled + slash. Mixed colours combine their parts.
+  const DOT = (y = 50) => `<circle cx="50" cy="${y}" r="5.5" fill="currentColor"/>`;
+  const LINE = (y = 50) => `<line x1="37" y1="${y}" x2="63" y2="${y}"/>`;
+  const ARROW = (y = 50) => `<polyline points="39,${y + 6} 50,${y - 5} 61,${y + 6}"/>`;
+  const RING = `<circle cx="50" cy="50" r="12"/>`;
+  const SLASH = `<line x1="37" y1="63" x2="63" y2="37"/>`;
+  const COLORS = [
+    // [colour, symbol drawing, symbol ink]
+    ['#f03535', DOT(), '#111'],                                     // red
+    ['#fcd02a', LINE(), '#111'],                                    // yellow
+    ['#3478e6', ARROW(), '#111'],                                   // blue
+    ['#ef6a0a', DOT(43) + LINE(58), '#111'],                        // orange = red + yellow
+    ['#1f9d55', ARROW(44) + LINE(60), '#111'],                      // green = blue + yellow
+    ['#8f3ce6', ARROW(42) + DOT(58), '#fff'],                       // purple = blue + red
+    ['#ec3f7f', RING + DOT(), '#111'],                              // pink = red + white
+    ['#f1f2f5', RING, '#2b2f3a'],                                   // white
+    ['#a0612a', ARROW(37) + DOT(52) + LINE(64), '#fff'],            // brown = blue + red + yellow
+    ['#8a93a5', RING + SLASH, '#111'],                              // grey = white + black
+    ['#1c1c1c', `<circle cx="50" cy="50" r="12" fill="currentColor" stroke="none"/><line x1="36" y1="64" x2="64" y2="36" stroke="#1c1c1c" stroke-width="4"/>`, '#fff'] // black
+  ];
+  const symbolSVG = c => `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="color:${COLORS[c][2]}">${COLORS[c][1]}</svg>`;
+  const CAP = 4;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  let level = store.get('beadsort-level', 1);
+  let best = store.get('beadsort-stars', {}); // best stars per level
+  let tubes, start, history, selected, extraUsed, moves, par, busy = false;
+  const totalStars = () => Object.values(best).reduce((a, b) => a + b, 0);
+
+  // ---- level setup ----
+  function colorsFor(lv) { return Math.min(3 + Math.floor((lv - 1) / 2), COLORS.length); }
+  function emptiesFor(lv) { return lv >= 14 ? 1 : 2; }
+
+  function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+  function generate(lv) {
+    const n = colorsFor(lv);
+    let empties = emptiesFor(lv);
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const r = rng(lv * 7919 + attempt * 104729);
+      const beads = [];
+      for (let c = 0; c < n; c++) for (let i = 0; i < CAP; i++) beads.push(c);
+      for (let i = beads.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [beads[i], beads[j]] = [beads[j], beads[i]]; }
+      const t = [];
+      for (let i = 0; i < n; i++) t.push(beads.slice(i * CAP, i * CAP + CAP));
+      for (let i = 0; i < empties; i++) t.push([]);
+      if (t.some(x => x.length === CAP && x.every(b => b === x[0]))) continue; // no tube starts finished
+      let par = solveLen(t, null);
+      if (par < 0) { if (attempt === 200) empties = 2; continue; }
+      // try a few different search orders and keep the shortest solution as the goal
+      for (let s = 1; s <= 8; s++) { const l = solveLen(t, rng(lv * 31 + s * 977)); if (l > 0 && l < par) par = l; }
+      return { tubes: t, par };
+    }
+    // should never happen, but stay safe
+    const t = []; for (let c = 0; c < n; c++) t.push(Array(CAP).fill(c)); t.push([], []); return { tubes: t, par: 1 };
+  }
+
+  // ---- rules ----
+  function topRun(t) { if (!t.length) return 0; const c = t[t.length - 1]; let k = 0; for (let i = t.length - 1; i >= 0 && t[i] === c; i--) k++; return k; }
+  function canMove(a, b) {
+    if (a === b || !a.length || b.length >= CAP) return false;
+    return !b.length || b[b.length - 1] === a[a.length - 1];
+  }
+  function doMove(ts, i, j) {
+    const a = ts[i], b = ts[j];
+    const k = Math.min(topRun(a), CAP - b.length);
+    for (let x = 0; x < k; x++) b.push(a.pop());
+    return k;
+  }
+  const isDone = t => t.length === CAP && t.every(b => b === t[0]);
+  const isWin = ts => ts.every(t => t.length === 0 || isDone(t));
+
+  // Search to make sure every level can actually be solved.
+  // Returns the number of moves in a solution it finds, or -1 if none found.
+  // Smart move ordering (finish tubes first, stack on same colour) keeps solutions short.
+  function solveLen(init, r) {
+    const key = ts => ts.map(t => t.join(',')).sort().join('|');
+    const seen = new Set();
+    const stack = [{ ts: init.map(t => t.slice()), d: 0 }];
+    let budget = 60000;
+    while (stack.length && budget-- > 0) {
+      const { ts, d } = stack.pop();
+      if (isWin(ts)) return d;
+      const k = key(ts);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const next = [];
+      for (let i = 0; i < ts.length; i++) {
+        if (!ts[i].length || isDone(ts[i])) continue;
+        let triedEmpty = false;
+        for (let j = 0; j < ts.length; j++) {
+          if (!canMove(ts[i], ts[j])) continue;
+          if (!ts[j].length) {
+            if (triedEmpty || topRun(ts[i]) === ts[i].length) continue; // pointless move
+            triedEmpty = true;
+          }
+          const n = ts.map(t => t.slice());
+          doMove(n, i, j);
+          let score = n[j].length && ts[j].length ? 2 : 0;
+          if (isDone(n[j])) score += 3;
+          if (!n[i].length || isDone(n[i])) score += 1;
+          score += r ? r() * 1.5 : 0;
+          next.push({ ts: n, d: d + 1, score });
+        }
+      }
+      next.sort((a, b) => a.score - b.score); // best last, so it's tried first
+      stack.push(...next);
+    }
+    return -1;
+  }
+
+  // stars: 3 = at or under the goal, 2 = a little over, 1 = solved
+  function starsFor(m, p, extra) {
+    let s = m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p * 0.3)) ? 2 : 1;
+    if (extra) s = Math.min(s, 2);
+    return s;
+  }
+  const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+  // ---- sizing ----
+  function layout() {
+    const count = tubes.length;
+    const W = window.innerWidth - 20, H = $('board').clientHeight - 20;
+    let best = null;
+    for (let rows = 1; rows <= 3; rows++) {
+      const perRow = Math.ceil(count / rows);
+      const byW = W / (perRow * 1.75);           // tube width + gap
+      const byH = H / (rows * (CAP * 1.1 + 0.9)); // tube height + gap
+      const bead = Math.min(byW, byH, 56);
+      if (!best || bead > best.bead) best = { rows, bead };
+    }
+    const b = Math.floor(best.bead);
+    const s = document.documentElement.style;
+    s.setProperty('--bead', b + 'px');
+    s.setProperty('--tubeW', Math.round(b * 1.22) + 'px');
+    s.setProperty('--beadGap', Math.round(b * 0.08) + 'px');
+    s.setProperty('--pad', Math.round(b * 0.1) + 'px');
+    s.setProperty('--tubeH', Math.round(CAP * b * 1.08 + b * 0.55) + 'px');
+    s.setProperty('--gapX', Math.round(b * 0.5) + 'px');
+    s.setProperty('--gapY', Math.round(b * 0.75) + 'px');
+    s.setProperty('--lift', Math.round(b * 0.9) + 'px');
+    // keep rows balanced
+    $('board').style.maxWidth = (Math.ceil(count / best.rows) * (b * 1.22 + b * 0.5) + 30) + 'px';
+    $('board').style.margin = '0 auto';
+    $('board').style.width = '100%';
+  }
+
+  // ---- drawing ----
+  function render(popTube = -1, popCount = 0) {
+    const board = $('board');
+    board.innerHTML = '';
+    tubes.forEach((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'tube' + (i === selected ? ' selected' : '') + (isDone(t) ? ' done' : '');
+      const run = i === selected ? topRun(t) : 0;
+      t.forEach((c, idx) => {
+        const b = document.createElement('div');
+        b.className = 'bead';
+        b.style.background = `radial-gradient(circle at 35% 30%, #fff8 0, ${COLORS[c][0]} 45%)`;
+        b.style.backgroundColor = COLORS[c][0];
+        b.innerHTML = symbolSVG(c);
+        b.dataset.c = c;
+        if (flying.has(i + ':' + idx)) b.style.visibility = 'hidden';
+        if (c === 10 || c === 7) b.classList.add('edge'); // black and white beads get a rim
+        if (idx >= t.length - run) b.classList.add('lift');
+        if (i === popTube && idx >= t.length - popCount) b.classList.add('pop');
+        el.appendChild(b);
+      });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); tap(i, el); });
+      board.appendChild(el);
+    });
+    $('level').textContent = 'Level ' + level;
+    $('total').textContent = '★ ' + totalStars();
+    const now = starsFor(moves, par, extraUsed);
+    $('moves').innerHTML = `Moves <b>${moves}</b> &nbsp;·&nbsp; Goal <b>${par}</b> &nbsp;<span class="stars">${starStr(now)}</span>`;
+    $('moves').className = 'moves' + (moves > par ? ' over' : '');
+    $('undo').disabled = !history.length;
+    $('extra').disabled = extraUsed;
+  }
+
+  // ---- sound ----
+  // iPhones only allow sound after a finished tap, and mute "game" sound with the
+  // silent switch. unlock() runs on every tap-release and fixes both.
+  let ac = null, sfxBus, musicBus, echo, sfxOn = store.get('beadsort-sfx', true), musicOn = store.get('beadsort-music', true);
+  const silent = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+  silent.loop = true; silent.setAttribute('playsinline', '');
+  function makeContext() {
+    if (ac) return;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = musicOn ? .55 : 0; musicBus.connect(ac.destination);
+      // a soft echo for the music
+      echo = ac.createDelay(1); echo.delayTime.value = .32;
+      const fb = ac.createGain(); fb.gain.value = .33;
+      const wet = ac.createGain(); wet.gain.value = .5;
+      echo.connect(fb).connect(echo); echo.connect(wet).connect(musicBus);
+    } catch { ac = null; }
+  }
+  function unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    makeContext();
+    if (!ac) return;
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (silent.paused) silent.play().catch(() => {});
+  }
+  document.addEventListener('touchend', unlock, { passive: true });
+  document.addEventListener('click', unlock);
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) { ac.suspend(); silent.pause(); } else unlock();
+  });
+
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function note(freq, t, dur, { type = 'sine', vol = .15, attack = .005, bus = sfxBus, slideTo = 0, cutoff = 0, send = 0, vibrato = 0, tremolo = 0 } = {}) {
+    if (!ac || ac.state !== 'running') return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let out = o;
+    if (cutoff) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; o.connect(f); out = f; }
+    if (vibrato) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vibrato; lg.gain.value = freq * .012; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+    if (tremolo) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = tremolo; lg.gain.value = vol * .4; l.connect(lg).connect(g.gain); l.start(t); l.stop(t + dur + .05); }
+    out.connect(g).connect(bus);
+    if (send) { const sg = ac.createGain(); sg.gain.value = send; g.connect(sg).connect(echo); }
+    o.start(t); o.stop(t + dur + .05);
+  }
+  let noiseBuf = null;
+  function noise(t, dur, { vol = .1, type = 'highpass', freq = 6000, sweepTo = 0, bus = sfxBus } = {}) {
+    if (!ac || ac.state !== 'running') return;
+    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf; f.type = type; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f).connect(g).connect(bus); src.start(t); src.stop(t + dur + .02);
+  }
+  const now = () => ac ? ac.currentTime : 0;
+  // Every colour is its own instrument. All notes come from the same 5-note scale
+  // (C D E G A) as the music, so any order of drops makes a tune that fits.
+  const PENT = [0, 2, 4, 7, 9];
+  const deg = d => 48 + 12 * Math.floor(d / 5) + PENT[((d % 5) + 5) % 5];
+  function partials(f, t, dur, list, opts = {}) { list.forEach(([ratio, vol, len = 1]) => note(f * ratio, t, dur * len, { vol, ...opts })); }
+  const INSTRUMENTS = [
+    // [name, starting note, how it sounds]
+    ['marimba',      10, (f, t) => { partials(f, t, .45, [[1, .2], [4, .05, .15]]); note(f / 2, t, .08, { type: 'triangle', vol: .05 }); }],
+    ['xylophone',    15, (f, t) => { partials(f, t, .3, [[1, .14], [3, .05, .3]], { type: 'triangle' }); }],
+    ['harp',          8, (f, t) => { note(f, t, 1.1, { type: 'sawtooth', vol: .1, cutoff: f * 3 }); note(f * 2, t, .5, { vol: .04 }); }],
+    ['steel drum',   11, (f, t) => { partials(f, t, .6, [[1, .14], [2, .07, .7], [3, .03, .4]]); note(f * 1.5, t, .25, { vol: .03 }); }],
+    ['kalimba',      12, (f, t) => { partials(f, t, .7, [[1, .16], [5.4, .05, .08]]); }],
+    ['flute',        13, (f, t) => { note(f, t, .55, { vol: .11, attack: .06, vibrato: 5 }); noise(t, .12, { vol: .02, type: 'bandpass', freq: f * 2 }); }],
+    ['music box',    17, (f, t) => { partials(f, t, 1.2, [[1, .1], [3, .03, .4]], { send: .5 }); }],
+    ['glass bell',   16, (f, t) => { partials(f, t, 1.6, [[1, .1], [2.76, .04, .6], [5.4, .02, .3]], { send: .4 }); }],
+    ['wood bass',     3, (f, t) => { note(f, t, .35, { type: 'triangle', vol: .3 }); noise(t, .03, { vol: .08, type: 'bandpass', freq: 1200 }); }],
+    ['electric piano',9, (f, t) => { partials(f, t, .9, [[1, .14], [2, .04, .5], [1.003, .06]], { tremolo: 6 }); }],
+    ['gong',          5, (f, t) => { partials(f, t, 2.4, [[1, .16], [1.48, .05, .7], [2.1, .04, .5]], { send: .5, attack: .02 }); }],
+  ];
+  function playBead(c, step = 0, t = now()) {
+    const [, base, play] = INSTRUMENTS[c] || INSTRUMENTS[0];
+    play(hz(deg(base + step)), t);
+  }
+  const sfx = {
+    pick()     { const t = now(); note(480, t, .12, { slideTo: 760, vol: .14 }); },
+    drop(c, m) { playBead(c, m); },   // beads moved together climb up the scale
+    unpick()   { const t = now(); note(700, t, .12, { slideTo: 420, vol: .1 }); },
+    nope()     { const t = now(); note(150, t, .12, { type: 'square', vol: .06, cutoff: 900 }); note(120, t + .1, .16, { type: 'square', vol: .06, cutoff: 900 }); },
+    complete(c) { const t = now(); [0, 1, 2, 3, 5].forEach((step, i) => playBead(c, step, t + i * .09)); },
+    undo()     { const t = now(); note(600, t, .18, { slideTo: 300, type: 'triangle', vol: .1 }); },
+    restart()  { const t = now(); [72, 67, 64, 60].forEach((m, i) => note(hz(m), t + i * .05, .15, { type: 'triangle', vol: .09 })); },
+    extra()    { const t = now(); note(300, t, .15, { slideTo: 900, vol: .12 }); note(hz(84), t + .12, .25, { type: 'triangle', vol: .1 }); },
+    win()      { const t = now(); [[72, 0], [76, .12], [79, .24], [84, .36], [79, .54], [84, .66]].forEach(([m, d]) => { note(hz(m), t + d, .35, { type: 'square', vol: .06, cutoff: 3000 }); note(hz(m - 12), t + d, .35, { type: 'triangle', vol: .1 }); });
+                 note(hz(88), t + .8, 1, { type: 'triangle', vol: .12 }); noise(t + .8, .6, { vol: .05, freq: 7000 }); },
+    fire()     { const t = now(); noise(t, 1.1, { vol: .35, type: 'bandpass', freq: 200, sweepTo: 3000 }); note(70, t, .9, { type: 'sawtooth', vol: .12, slideTo: 40, cutoff: 400 }); },
+    freeze()   { const t = now(); for (let i = 0; i < 14; i++) noise(t + i * .05 + Math.random() * .03, .04, { vol: .12, freq: 5000 + Math.random() * 4000 });
+                 [88, 91, 95, 100].forEach((m, i) => note(hz(m), t + .3 + i * .15, 1.2, { vol: .06, send: .6 })); },
+  };
+
+  // ---- background music: calm, on fire, or frozen ----
+  const SONGS = {
+    calm:   { bpm: 96,  chords: [[48, 'M'], [45, 'm'], [41, 'M'], [43, 'M']], scale: [72, 74, 76, 79, 81, 84] },
+    fire:   { bpm: 150, chords: [[45, 'm'], [41, 'M'], [48, 'M'], [43, 'M']], scale: [69, 72, 74, 76, 79, 81] },
+    frozen: { bpm: 64,  chords: [[40, 'm'], [36, 'M7']],                     scale: [76, 79, 83, 86, 88, 91, 95] },
+  };
+  const TONES = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11] };
+  let nextT = 0, step = 0, bar = 0, walk = 2;
+  function playStep(t) {
+    const mood = mode === 'fire' ? 'fire' : mode === 'frozen' ? 'frozen' : 'calm';
+    const song = SONGS[mood];
+    const [root, kind] = song.chords[bar % song.chords.length];
+    const chord = TONES[kind].map(x => root + x);
+    const M = { bus: musicBus };
+    if (mood === 'calm') {
+      if (step % 8 === 0) note(hz(root), t, .5, { ...M, type: 'triangle', vol: .16 });
+      if (step === 0) chord.forEach(n => note(hz(n + 12), t, 2.2, { ...M, vol: .035, attack: .3 }));
+      if (step % 2 === 0 && Math.random() < .55) {
+        walk = Math.max(0, Math.min(song.scale.length - 1, walk + [-1, 1, 1, -2, 2][Math.floor(Math.random() * 5)]));
+        note(hz(song.scale[walk]), t, .3, { ...M, vol: .09, send: .3 });
+      }
+    } else if (mood === 'fire') {
+      if (step % 4 === 0) note(150, t, .18, { ...M, vol: .35, slideTo: 40 });                       // kick
+      if (step % 8 === 4) noise(t, .12, { bus: musicBus, vol: .14, type: 'bandpass', freq: 1800 });  // snare
+      if (step % 2 === 1) noise(t, .04, { bus: musicBus, vol: .06, freq: 8000 });                    // hi-hat
+      if (step % 2 === 0) note(hz(root + (step % 8 === 6 ? 12 : 0)), t, .14, { ...M, type: 'sawtooth', vol: .1, cutoff: 700 });
+      note(hz(chord[step % 3] + 24), t, .08, { ...M, type: 'square', vol: .025, cutoff: 2500 });
+    } else {
+      if (step === 0) chord.forEach(n => note(hz(n + 12), t, 4.5, { ...M, vol: .04, attack: 1.2, send: .4 }));
+      if (Math.random() < .28) note(hz(song.scale[Math.floor(Math.random() * song.scale.length)]), t, 1.8, { ...M, vol: .06, send: .8 });
+    }
+  }
+  function currentBpm() {
+    if (mode === 'fire') return SONGS.fire.bpm;
+    if (mode === 'frozen') return SONGS.frozen.bpm;
+    return SONGS.calm.bpm + heat * 24; // speeds up as it gets hotter, slows as it cools
+  }
+  setInterval(() => {
+    if (!ac || ac.state !== 'running' || !musicOn) return;
+    if (nextT < ac.currentTime) nextT = ac.currentTime + .05;
+    while (nextT < ac.currentTime + .15) {
+      playStep(nextT);
+      nextT += 60 / currentBpm() / 4;
+      step = (step + 1) % 16;
+      if (step === 0) bar++;
+    }
+  }, 25);
+
+  function setToggle(id, on) { $(id).classList.toggle('off', !on); }
+  $('sfxBtn').onclick = () => { sfxOn = !sfxOn; store.set('beadsort-sfx', sfxOn); if (sfxBus) sfxBus.gain.value = sfxOn ? 1 : 0; setToggle('sfxBtn', sfxOn); };
+  $('musicBtn').onclick = () => { musicOn = !musicOn; store.set('beadsort-music', musicOn); if (musicBus) musicBus.gain.value = musicOn ? .55 : 0; setToggle('musicBtn', musicOn); };
+  setToggle('sfxBtn', sfxOn); setToggle('musicBtn', musicOn);
+
+  // ---- input ----
+  // Beads in the air: key "tube:slot" -> { ghost, anim }. Moves don't wait for
+  // each other, so several can fly at once.
+  const flying = new Map();
+  let won = false;
+
+  function clearFlights() {
+    flying.forEach(f => { f.anim.cancel(); f.ghost.remove(); });
+    flying.clear();
+  }
+
+  function tap(i, el) {
+    if (won) return;
+    $('hint').textContent = '';
+    if (selected === null) {
+      if (!tubes[i].length) return;
+      selected = i; sfx.pick(); render(); return;
+    }
+    if (selected === i) { selected = null; sfx.unpick(); render(); return; }
+    if (canMove(tubes[selected], tubes[i])) {
+      const from = selected;
+      const k = Math.min(topRun(tubes[from]), CAP - tubes[i].length);
+      // where are the moving beads on screen right now? (a bead still in the air
+      // carries on from wherever it is mid-flight)
+      const srcEls = [...$('board').children[from].children];
+      const len = tubes[from].length;
+      const srcRects = [];
+      for (let slot = len - k; slot < len; slot++) {
+        const key = from + ':' + slot, f = flying.get(key);
+        if (f) { srcRects.push(f.ghost.getBoundingClientRect()); f.anim.cancel(); f.ghost.remove(); flying.delete(key); }
+        else srcRects.push(srcEls[slot].getBoundingClientRect());
+      }
+      const srcRim = $('board').children[from].getBoundingClientRect().top;
+      const dLen0 = tubes[i].length;
+      history.push(tubes.map(t => t.slice()));
+      doMove(tubes, from, i);
+      selected = null; moves++;
+      moveTimed();
+      for (let m = 0; m < k; m++) flying.set(i + ':' + (dLen0 + m), null); // reserve so render hides them
+      render();
+      flyBeads(srcRects, srcRim, i, dLen0, k);
+    } else if (tubes[i].length) {
+      // tapped a different tube that can't take beads: switch selection to it
+      selected = i; sfx.pick(); render();
+    } else {
+      el.classList.add('shake'); sfx.nope();
+      setTimeout(() => el.classList.remove('shake'), 300);
+    }
+  }
+
+  // Beads lift out of the source tube, glide over, and drop into the new tube.
+  function flyBeads(srcRects, srcRim, to, dLen0, k) {
+    const dstTube = $('board').children[to];
+    const dstEls = [...dstTube.children];
+    const dstRim = dstTube.getBoundingClientRect().top;
+    const size = srcRects[0].width;
+    for (let m = 0; m < k; m++) {
+      const s = srcRects[k - 1 - m];
+      const key = to + ':' + (dLen0 + m);
+      const target = dstEls[dLen0 + m];
+      const d = target.getBoundingClientRect();
+      const ghost = target.cloneNode(true);
+      ghost.classList.remove('pop', 'lift');
+      Object.assign(ghost.style, { position: 'fixed', left: '0px', top: '0px', margin: 0, visibility: 'visible', zIndex: 5, pointerEvents: 'none', transition: 'none' });
+      document.body.appendChild(ghost);
+      const p = (x, y) => `translate(${x}px, ${y}px)`;
+      const upY = Math.min(s.top, srcRim - size * 1.1), downY = dstRim - size * 1.1;
+      const a = Math.abs(upY - s.top) + 1, b = Math.hypot(d.left - s.left, downY - upY) + 1, c = Math.abs(d.top - downY) + 1;
+      const dist = a + b + c;
+      const dur = Math.min(1120, 520 + dist * 0.8); // half speed
+      const anim = ghost.animate([
+        { transform: p(s.left, s.top), offset: 0 },
+        { transform: p(s.left, upY), offset: a / dist, easing: 'ease-in-out' },
+        { transform: p(d.left, downY), offset: (a + b) / dist, easing: 'ease-in' },
+        { transform: p(d.left, d.top), offset: 1 }
+      ], { duration: dur, delay: m * 140, easing: 'linear', fill: 'forwards' });
+      flying.set(key, { ghost, anim });
+      anim.onfinish = () => {
+        if (flying.get(key)?.anim !== anim) return; // this bead was grabbed again mid-air
+        ghost.remove();
+        flying.delete(key);
+        const [t, slot] = key.split(':').map(Number);
+        const el = $('board').children[t]?.children[slot];
+        if (el) { el.style.visibility = ''; el.classList.add('pop'); }
+        sfx.drop(+ghost.dataset.c, m);
+        landed(t);
+      };
+    }
+  }
+
+  function landed(t) {
+    const stillComing = [...flying.keys()].some(k => k.startsWith(t + ':'));
+    if (!stillComing && isDone(tubes[t])) sfx.complete(tubes[t][0]);
+    if (!flying.size && isWin(tubes) && !won) { won = true; setTimeout(win, 250); }
+  }
+
+  function win() {
+    stopClock();
+    const s = starsFor(moves, par, extraUsed);
+    const isBest = s > (best[level] || 0);
+    if (isBest) { best[level] = s; store.set('beadsort-stars', best); }
+    $('winStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < s ? 'on' : ''}" style="animation-delay:${.15 + i * .2}s">★</span>`).join('');
+    const msg = moves < par ? `Wow! ${moves} moves — even better than the goal of ${par}!`
+      : moves === par ? `Perfect! You hit the goal of ${par} moves.`
+      : `${moves} moves. Goal was ${par} — try again for 3 stars?`;
+    $('winText').textContent = msg + (extraUsed ? ' (Extra tube used: max 2 stars)' : '') + ' Time: ' + fmt(Date.now() - levelStart) + '.';
+    $('retry').style.display = s < 3 ? '' : 'none';
+    $('total').textContent = '★ ' + totalStars();
+    $('win').classList.add('show');
+    sfx.win();
+    confetti();
+  }
+
+  function newLevel() {
+    const g = generate(level);
+    tubes = g.tubes; par = g.par;
+    start = tubes.map(t => t.slice());
+    clearFlights(); won = false; resetHeat();
+    history = []; selected = null; extraUsed = false; moves = 0;
+    store.set('beadsort-level', level);
+    layout(); render();
+  }
+
+  $('next').onclick = () => { $('win').classList.remove('show'); level++; newLevel(); };
+  $('retry').onclick = () => { $('win').classList.remove('show'); restartLevel(); };
+  function restartLevel() { clearFlights(); won = false; resetHeat(); const g = generate(level); tubes = g.tubes; par = g.par; start = tubes.map(t => t.slice()); history = []; selected = null; extraUsed = false; moves = 0; layout(); render(); }
+  $('undo').onclick = () => { if (won || !history.length) return; clearFlights(); tubes = history.pop(); selected = null; moves = Math.max(0, moves - 1); sfx.undo(); layout(); render(); };
+  $('restart').onclick = () => { if (won) return; clearFlights(); tubes = start.map(t => t.slice()); if (extraUsed) tubes.push([]); history = []; selected = null; moves = 0; sfx.restart(); layout(); render(); };
+  $('extra').onclick = () => { if (won || extraUsed) return; clearFlights(); extraUsed = true; tubes.push([]); start.push([]); history = history.map(h => (h.push([]), h)); sfx.extra(); layout(); render(); };
+  window.addEventListener('resize', () => { clearFlights(); layout(); render(); });
+
+  // ---- confetti ----
+  function confetti() {
+    const cv = $('confetti'), cx = cv.getContext('2d');
+    cv.width = innerWidth; cv.height = innerHeight;
+    const parts = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2, y: innerHeight / 2.5,
+      vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 4,
+      r: 4 + Math.random() * 6, c: COLORS[Math.floor(Math.random() * 8)][0]
+    }));
+    let f = 0;
+    (function step() {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      parts.forEach(p => { p.vy += .4; p.x += p.vx; p.y += p.vy; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); });
+      if (++f < 120) requestAnimationFrame(step); else cx.clearRect(0, 0, cv.width, cv.height);
+    })();
+  }
+
+  // ---- clocks ----
+  let levelStart = Date.now(), lastMove = Date.now(), endedAt = 0;
+  const fmt = ms => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  function stopClock() { endedAt = Date.now(); }
+  setInterval(() => {
+    const now = endedAt || Date.now();
+    $('levelClock').textContent = '⏱ ' + fmt(now - levelStart);
+    const m = (now - lastMove) / 1000;
+    const mc = $('moveClock');
+    mc.textContent = 'This move ' + m.toFixed(1) + 's';
+    mc.className = 'clock' + (endedAt ? '' : m < 2 ? ' fast' : m > 4 ? ' slow' : '');
+  }, 100);
+
+  // ---- hot & cold ----
+  // heat goes from -1 (ice cold) to +1 (red hot)
+  let heat = 0, hotRun = 0, coldRun = 0, mode = '';
+  const NEUTRAL = [[58, 47, 107], [29, 27, 58]];
+  const HOT     = [[214, 58, 24], [90, 10, 10]];
+  const COLD    = [[190, 232, 255], [110, 175, 225]];
+  const FROZEN  = [[235, 248, 255], [170, 215, 245]];
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  function paintSky() {
+    let pair;
+    if (mode === 'frozen') pair = FROZEN;
+    else if (heat >= 0) pair = [mix(NEUTRAL[0], HOT[0], heat), mix(NEUTRAL[1], HOT[1], heat)];
+    else pair = [mix(NEUTRAL[0], COLD[0], -heat), mix(NEUTRAL[1], COLD[1], -heat)];
+    $('sky').style.background = `radial-gradient(circle at 30% 10%, rgb(${pair[0]}), rgb(${pair[1]}) 70%)`;
+    document.querySelector('meta[name=theme-color]').content = `rgb(${pair[1]})`;
+  }
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    document.body.classList.toggle('quake', m === 'fire');
+    document.body.classList.toggle('frozen', m === 'frozen');
+    if (m) {
+      const b = $('banner');
+      b.textContent = m === 'fire' ? '🔥 ON FIRE! 🔥' : '❄️ FROZEN! ❄️';
+      b.style.color = m === 'fire' ? '#ffd54a' : '#1769b8';
+      b.style.textShadow = m === 'fire' ? '' : '0 0 14px #fff, 0 0 4px #fff';
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+      if (m === 'fire') sfx.fire(); else sfx.freeze();
+      startFx();
+    }
+    paintSky();
+  }
+  function moveTimed() {
+    const now = Date.now(), dt = (now - lastMove) / 1000;
+    lastMove = now;
+    // fast = under 2 seconds, slow = over 4 seconds
+    if (dt < 2) { heat += 0.25; hotRun++; coldRun = 0; }
+    else if (dt <= 4) { heat *= 0.6; hotRun = 0; coldRun = 0; }
+    else { heat -= 0.25; coldRun++; hotRun = 0; }
+    heat = Math.max(-1, Math.min(1, heat));
+    if (hotRun >= 5) setMode('fire');
+    else if (coldRun >= 5) setMode('frozen');
+    else if (mode === 'fire' && dt > 3) setMode('');   // calm down and the fire goes out
+    else if (mode === 'frozen' && dt < 3) setMode('');    // speed up and the ice melts
+    paintSky();
+  }
+  function resetHeat() { heat = 0; hotRun = coldRun = 0; setMode(''); levelStart = lastMove = Date.now(); endedAt = 0; paintSky(); }
+
+  // ---- flames & snow ----
+  const fx = $('fx'), g = fx.getContext('2d');
+  let parts = [], fxOn = false;
+  function startFx() { if (!fxOn) { fxOn = true; requestAnimationFrame(fxStep); } }
+  function fxStep() {
+    const W = fx.width = innerWidth, H = fx.height = innerHeight;
+    g.clearRect(0, 0, W, H);
+    if (mode === 'fire') {
+      for (let i = 0; i < 9; i++) parts.push({ k: 'f', x: Math.random() * W, y: H + 10, vx: (Math.random() - .5) * 1.2, vy: -(3 + Math.random() * 5), r: 18 + Math.random() * 30, life: 1 });
+    } else if (mode === 'frozen' && Math.random() < .5) {
+      parts.push({ k: 's', x: Math.random() * W, y: -10, vx: (Math.random() - .5) * .8, vy: .7 + Math.random() * 1.4, r: 1.5 + Math.random() * 3, life: 1 });
+    }
+    g.globalCompositeOperation = 'lighter';
+    parts = parts.filter(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.k === 'f') {
+        p.life -= 0.022; p.r *= 0.985;
+        if (p.life <= 0) return false;
+        const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        const hue = 15 + p.life * 40;
+        grad.addColorStop(0, `hsla(${hue},100%,60%,${p.life * .9})`);
+        grad.addColorStop(1, `hsla(${hue - 10},100%,40%,0)`);
+        g.fillStyle = grad; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+        return true;
+      }
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+      return p.y < H + 10 && mode === 'frozen';
+    });
+    g.globalCompositeOperation = 'source-over';
+    if (mode === 'frozen') {
+      // frost creeping in from the edges
+      const frost = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
+      frost.addColorStop(0, 'rgba(255,255,255,0)');
+      frost.addColorStop(1, 'rgba(255,255,255,.85)');
+      g.fillStyle = frost; g.fillRect(0, 0, W, H);
+    }
+    if (mode || parts.length) requestAnimationFrame(fxStep);
+    else { fxOn = false; g.clearRect(0, 0, W, H); }
+  }
+
+  newLevel();
+})();
+</script>
+</body>
+</html>
