@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bead Sort">
 <meta name="theme-color" content="#1d1b3a">
-<title>Bead Sort (backup)</title>
+<title>Bead Sort backup 2026-11-28</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231d1b3a'/%3E%3Crect x='60' y='30' width='60' height='125' rx='30' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='6'/%3E%3Ccircle cx='90' cy='127' r='22' fill='%23ff5d73'/%3E%3Ccircle cx='90' cy='83' r='22' fill='%23ffc93c'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -117,6 +117,123 @@
   .card button { background: #ff5d73; border: none; color: #fff; width: 100%; font-size: 20px; padding: 14px; }
   canvas { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
   .hint { text-align: center; font-size: 14px; opacity: .6; height: 18px; }
+  .hint.say { opacity: 1; font-weight: 700; color: #ffe27a; }
+  .frozen .hint.say { color: #8a5a00; }
+
+  /* header buttons */
+  .hbtns { display: flex; gap: 8px; align-items: center; }
+  button.icon { min-width: 0; width: 42px; height: 42px; padding: 0; font-size: 21px; border-radius: 50%; }
+  @media (max-width: 420px) { h1 { display: none; } }
+
+  /* footer: five compact buttons */
+  footer { gap: 7px; padding: 8px 10px 14px; }
+  footer button { flex: 1; min-width: 0; max-width: 92px; padding: 8px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 16px; }
+  footer button .ic { font-size: 22px; line-height: 1; }
+  footer button .lb { font-size: 12px; font-weight: 700; }
+  button.busy { animation: throb .8s infinite; }
+  @keyframes throb { 50% { opacity: .5; } }
+
+  /* hint glow */
+  .tube.hintFrom { box-shadow: 0 0 0 3px #ffe27a, 0 0 26px rgba(255,226,122,.9); animation: hintPulse 1s infinite; }
+  .tube.hintTo { box-shadow: 0 0 0 3px #7dffb0, 0 0 26px rgba(125,255,176,.9); animation: hintPulse 1s infinite .5s; }
+  @keyframes hintPulse { 50% { transform: translateY(-6px); } }
+
+  /* time stars on the clock */
+  .clock .tstars { color: #ffd54a; margin-left: 4px; letter-spacing: 1px; }
+  .frozen .clock .tstars { color: #b07800; }
+  .winrow { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .winrow .lbl { font-size: 15px; font-weight: 800; width: 58px; text-align: right; opacity: .65; }
+  .winrow .winstars { font-size: 40px; letter-spacing: 4px; }
+
+  /* panels (settings + two players) */
+  .panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,8,30,.6); z-index: 12; }
+  .panel.show { display: flex; }
+  .panel .card { text-align: left; max-height: 88vh; overflow-y: auto; }
+  .panel .card h2 { text-align: center; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; font-weight: 700; font-size: 17px; }
+  .row input[type=range] { flex: 1; max-width: 150px; accent-color: #ff5d73; height: 30px; }
+  .card button.small { width: auto; font-size: 18px; padding: 8px 14px; background: #ece9fb; color: #2b2550; border-radius: 14px; }
+  .card button.alt { background: #6b62a8; margin-top: 10px; }
+  .card input[type=text] { font: inherit; font-size: 20px; width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid #d6d1f0; color: #2b2550; text-align: center; }
+  .code { font-size: 44px; font-weight: 900; letter-spacing: 8px; text-align: center; margin: 6px 0; color: #ff5d73; }
+  .note { font-size: 14px; opacity: .7; text-align: center; margin: 8px 0; }
+  .pick { margin: 14px 0; }
+  .pick > span { display: block; font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .seg { display: flex; gap: 6px; }
+  .card .seg button { flex: 1; width: auto; min-width: 0; background: #ece9fb; color: #2b2550; font-size: 12px; padding: 8px 2px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .card .seg button b { font-size: 22px; line-height: 1.1; }
+  .card .seg button.on { background: #ff5d73; color: #fff; }
+  .bead .emo { font-size: calc(var(--bead) * .58); line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+  .players { margin: 10px 0; }
+  .players div { padding: 8px 12px; background: #f3f1fc; border-radius: 12px; margin: 6px 0; font-weight: 700; display: flex; justify-content: space-between; }
+  .countdown { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 140px; font-weight: 900; z-index: 13; background: rgba(10,8,30,.55); text-shadow: 0 6px 30px rgba(0,0,0,.5); }
+  .countdown.show { display: flex; }
+
+  /* opponent progress bar */
+  #board { min-height: 0; }
+  #race { display: none; margin: 4px 18px 0; font-size: 14px; font-weight: 700; }
+  #race.show { display: block; }
+  #race .who { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  #race .bar { height: 12px; background: rgba(255,255,255,.18); border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+  #race .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff9b54, #ff5d73); border-radius: 999px; transition: width .4s ease; }
+  #race .bar.me i { background: linear-gradient(90deg, #7dffb0, #3cc7ff); }
+  .frozen #race .bar { background: rgba(18,50,77,.15); }
+
+  /* ---- welcome screen ---- */
+  .screen { position: fixed; inset: 0; z-index: 14; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 10%, #4a3a8f, #1d1b3a 70%); color: #fff;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  .screen.show { display: flex; }
+  .wbox { width: min(340px, 90vw); display: flex; flex-direction: column; gap: 9px; }
+  .wtitle { text-align: center; font-size: 40px; font-weight: 900; margin: 4px 0 10px; letter-spacing: 1px; text-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  .logo { display: flex; justify-content: center; gap: 10px; }
+  .logo i { width: 34px; height: 34px; border-radius: 50%; display: block; animation: bob 1.6s ease-in-out infinite;
+    box-shadow: inset -4px -5px 8px rgba(0,0,0,.28), inset 4px 4px 7px rgba(255,255,255,.55); }
+  .logo i:nth-child(2) { animation-delay: .2s; } .logo i:nth-child(3) { animation-delay: .4s; } .logo i:nth-child(4) { animation-delay: .6s; }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+  .wbox button { font-size: 19px; padding: 13px 18px; border-radius: 20px; text-align: left; display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .wbox button.big { background: #ff5d73; border-color: #ff5d73; font-size: 23px; justify-content: center; padding: 16px; }
+  /* round menu: Play in the middle, five buttons spread evenly around it */
+  .ring { --size: min(340px, 88vw); --r: calc(var(--size) / 2 - 46px); position: relative; width: var(--size); height: var(--size); margin: 0 auto; }
+  .ring::before { content: ""; position: absolute; inset: 44px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.15); }
+  .wbox .rb { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 0; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+    transform: rotate(calc(var(--a) * 90deg - 135deg)) translate(var(--r)) rotate(calc(var(--a) * -90deg + 135deg));
+    background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.35), transparent 55%), var(--c);
+    border: none; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    box-shadow: 0 6px 0 var(--d), 0 12px 22px rgba(0,0,0,.45); }
+  .wbox .rb b { font-size: 32px; line-height: 1; }
+  .wbox .rb small { font-size: 9.5px; font-weight: 700; opacity: .85; line-height: 1.1; max-width: 74px; }
+  .wbox .rb:active { scale: .94; }
+  .wbox .rb.tap { animation: squish .42s cubic-bezier(.3,1.6,.5,1); }
+  .wbox .rb.tap::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--c); animation: ripple .5s ease-out forwards; pointer-events: none; }
+  @keyframes squish { 0% { scale: 1; } 30% { scale: .8 1.08; } 60% { scale: 1.15 .92; } 100% { scale: 1; } }
+  @keyframes ripple { from { opacity: .9; scale: 1; } to { opacity: 0; scale: 1.6; } }
+  .wbox .rb.play { width: 112px; height: 112px; margin: -56px 0 0 -56px; transform: none;
+    box-shadow: 0 7px 0 var(--d), 0 0 0 9px rgba(255,93,115,.18), 0 14px 28px rgba(0,0,0,.45); animation: breathe 2.4s ease-in-out infinite; }
+  .wbox .rb.play.tap { animation: squish .42s cubic-bezier(.3,1.6,.5,1); }
+  .wbox .rb.play b { font-size: 46px; padding-left: 6px; }
+  .wbox .rb.play small { font-size: 12px; }
+  @keyframes breathe { 50% { box-shadow: 0 7px 0 var(--d), 0 0 0 17px rgba(255,93,115,.08), 0 14px 28px rgba(0,0,0,.45); } }
+  .wfoot { text-align: center; font-size: 13px; opacity: .55; margin-top: 8px; }
+  #infoPanel, #settings { z-index: 16; }
+  #pause { z-index: 15; background: radial-gradient(circle at 30% 10%, #4a3a8f, #1d1b3a 75%); }
+  .card .list { margin: 8px 0; }
+  .card .rec { background: #f3f1fc; border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
+  .card .rec b { font-size: 17px; }
+  .card .rec .when { opacity: .6; font-size: 13px; }
+  .card .rec .rstars { color: #e0a000; letter-spacing: 1px; }
+  .card .rec button.small { float: right; font-size: 13px; padding: 5px 10px; margin-left: 6px; }
+  .card ul { padding-left: 20px; margin: 6px 0 14px; } .card li { margin: 7px 0; line-height: 1.35; }
+  .seedline { text-align: center; font-size: 13px; opacity: .75; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .seedline b { letter-spacing: 1px; cursor: pointer; }
+  .card input.seedIn { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; font-weight: 800; }
+  .card .err { color: #c0392b; font-weight: 700; text-align: center; opacity: 1; }
+  .card .saverow { display: flex; gap: 8px; } .card .saverow button { margin-top: 6px; font-size: 16px; padding: 11px 6px; }
+  header { padding: 10px 12px 4px; gap: 6px; }
+  .hbtns { gap: 6px; } button.icon { width: 38px; height: 38px; font-size: 19px; }
+  .level { white-space: nowrap; font-size: 16px; padding: 6px 11px; }
+  .pills { gap: 6px; }
 </style>
 </head>
 <body>
@@ -124,25 +241,80 @@
 <canvas id="fx"></canvas>
 <div id="banner"></div>
 <header>
-  <h1>Bead Sort</h1>
+  <div class="hbtns"><button class="icon" id="pauseBtn" aria-label="Pause">⏸</button><button class="icon" id="gearBtn" aria-label="Parameters">⚙️</button><button class="icon" id="raceBtn" aria-label="Two players">👥</button><h1>Bead Sort</h1></div>
   <div class="pills"><div class="level total" id="total">★ 0</div><div class="level" id="level">Level 1</div></div>
 </header>
+<div id="race">
+  <div class="who"><span id="raceThem">Opponent</span><span id="raceThemTxt"></span></div>
+  <div class="bar"><i id="raceThemBar"></i></div>
+  <div class="who"><span>You</span><span id="raceMeTxt"></span></div>
+  <div class="bar me"><i id="raceMeBar"></i></div>
+</div>
 <div class="moves" id="moves"></div>
-<div class="stats"><button class="toggle" id="sfxBtn" aria-label="Sound effects">🔊</button><span class="clock" id="levelClock">⏱ 0:00</span><span class="clock" id="moveClock">This move 0.0s</span><button class="toggle" id="musicBtn" aria-label="Music">🎵</button></div>
+<div class="stats"><button class="toggle" id="sfxBtn" aria-label="Sound effects">🔊</button><span class="clock" id="levelClock">⏱ 0:00</span><span class="clock" id="moveClock">Move 0.0s</span><button class="toggle" id="musicBtn" aria-label="Music">🎵</button></div>
+<div class="seedline" id="seedline"></div>
 <div class="hint" id="hint">Tap a tube, then tap where the beads should go</div>
 <div id="board"></div>
 <footer>
-  <button id="undo">↶ Undo</button>
-  <button id="restart">⟳ Restart</button>
-  <button id="extra">＋ Tube</button>
+  <button id="undo"><span class="ic">↶</span><span class="lb">Undo</span></button>
+  <button id="rewind"><span class="ic">⏪</span><span class="lb">Oops!</span></button>
+  <button id="hintBtn"><span class="ic">💡</span><span class="lb">Hint</span></button>
+  <button id="restart"><span class="ic">⟳</span><span class="lb">Restart</span></button>
+  <button id="extra"><span class="ic">＋</span><span class="lb">Tube</span></button>
 </footer>
 <div id="win"><div class="card">
-  <div class="winstars" id="winStars"></div>
-  <h2>Sorted!</h2>
+  <div class="winrow"><span class="lbl">Moves</span><div class="winstars" id="winStars"></div></div>
+  <div class="winrow"><span class="lbl">Time</span><div class="winstars" id="winTStars"></div></div>
+  <h2 id="winTitle">Sorted!</h2>
   <p id="winText"></p>
-  <button id="next">Next level ▶</button>
+  <button id="next">Next game ▶</button>
   <button id="retry" class="ghost">⟳ Try for 3 stars</button>
+  <button id="backMine" class="ghost" style="display:none">↩ Back to my game</button>
 </div></div>
+
+<div class="panel" id="settings"><div class="card">
+  <h2>⚙️ Parameters</h2>
+  <div class="row"><span>🔊 Sounds</span><input type="range" id="sfxVol" min="0" max="100" step="5"></div>
+  <div class="row"><span>🎵 Music</span><input type="range" id="musicVol" min="0" max="100" step="5"></div>
+  <div class="pick"><span>Bead sounds</span><div class="seg" data-key="sound"><button data-v="inst"><b>🎹</b>Instruments</button><button data-v="fart"><b>💨</b>Silly</button><button data-v="animal"><b>🐾</b>Animals</button></div></div>
+  <div class="pick"><span>Music style</span><div class="seg" data-key="music"><button data-v="band"><b>🎵</b>Band</button><button data-v="chip"><b>👾</b>Arcade</button><button data-v="silly"><b>🎪</b>Circus</button></div></div>
+  <div class="pick"><span>Bead pictures</span><div class="seg" data-key="icons"><button data-v="sym"><b>◉</b>Symbols</button><button data-v="animal"><b>🐶</b>Animals</button><button data-v="inst"><b>🎺</b>Instruments</button></div></div>
+  <div class="row"><span>Level</span><span><button class="small" id="lvDown">−</button> <b id="lvShow" style="display:inline-block;min-width:34px;text-align:center">1</b> <button class="small" id="lvUp">+</button></span></div>
+  <p class="note" id="lvNote">Each level has more games as it gets harder: 1 game of level 1, 2 games of level 2, 3 of level 3…</p>
+  <div class="pick"><span>💾 Saved game</span>
+    <p class="note" style="text-align:left;margin:0">Your game saves itself in this browser after every move. You can also keep a save file on your phone.</p>
+    <div class="saverow"><button class="small" id="saveFile">💾 Save to file</button><button class="small" id="loadFile">📂 Load file</button></div>
+    <p class="note" id="saveMsg"></p>
+    <input type="file" id="loadInput" accept=".json,application/json" style="display:none">
+  </div>
+  <button id="closeSettings">Done</button>
+</div></div>
+
+<div class="panel" id="pause"><div class="card" style="text-align:center">
+  <h2>⏸ Paused</h2>
+  <p class="note">Timers are stopped and the beads are hidden. Take your time!</p>
+  <button id="resume">▶ Keep playing</button>
+  <button class="alt" id="pRestart">⟳ Restart this level</button>
+  <button class="ghost" id="pHome">🏠 Home</button>
+</div></div>
+
+<div class="screen" id="welcome"><div class="wbox">
+  <div class="logo"><i style="background:#f03535"></i><i style="background:#fcd02a"></i><i style="background:#3478e6"></i><i style="background:#1f9d55"></i></div>
+  <div class="wtitle">Bead Sort</div>
+  <div class="ring">
+    <button class="rb play" id="wPlay" style="--c:#ff5d73;--d:#c8304a" data-bead="0"><b>▶</b><small>Play</small></button>
+    <button class="rb" id="wScores" style="--a:0;--c:#f5b301;--d:#b88400" data-bead="1"><b>🏆</b><small>High scores</small></button>
+    <button class="rb" id="wParams" style="--a:1;--c:#3478e6;--d:#1f4fa3" data-bead="2"><b>⚙️</b><small>Parameters</small></button>
+    <button class="rb" id="wHow" style="--a:2;--c:#1f9d55;--d:#136b39" data-bead="4"><b>❓</b><small>How to play</small></button>
+    <button class="rb" id="wCredits" style="--a:3;--c:#8f3ce6;--d:#6020a8" data-bead="5"><b>✨</b><small>Credits</small></button>
+  </div>
+  <div class="wfoot">Made by Zachery Funch and Claude · 11-2026</div>
+</div></div>
+
+<div class="panel" id="infoPanel"><div class="card" id="infoCard"></div></div>
+
+<div class="panel" id="racePanel"><div class="card" id="raceCard"></div></div>
+<div class="countdown" id="countdown"></div>
 <canvas id="confetti"></canvas>
 
 <script>
@@ -169,7 +341,14 @@
     ['#1c1c1c', `<circle cx="50" cy="50" r="12" fill="currentColor" stroke="none"/><line x1="36" y1="64" x2="64" y2="36" stroke="#1c1c1c" stroke-width="4"/>`, '#fff'] // black
   ];
   const symbolSVG = c => `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="color:${COLORS[c][2]}">${COLORS[c][1]}</svg>`;
-  const CAP = 4;
+  // Picture choices for the beads. Each animal matches its sound in Animals mode.
+  //                    red  yellow blue orange green purple pink white brown grey black
+  const ANIMAL_ICONS = ['🐓', '🐥', '🐳', '🦁', '🐸', '🦉', '🐷', '🐑', '🐶', '🐘', '🐈‍⬛'];
+  const INSTR_ICONS  = ['🎺', '🎷', '🎸', '🪘', '🪕', '🎻', '🎹', '🔔', '🪗', '🥁', '🪈'];
+  const beadFace = c => iconSet === 'animal' ? `<span class="emo">${ANIMAL_ICONS[c]}</span>`
+    : iconSet === 'inst' ? `<span class="emo">${INSTR_ICONS[c]}</span>` : symbolSVG(c);
+  let CAP = 4; // beads per tube: stacks get taller as the levels go up
+  const capFor = lv => lv < 4 ? 4 : lv < 8 ? 5 : 6;
   const $ = id => document.getElementById(id);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -177,9 +356,58 @@
   };
 
   let level = store.get('beadsort-level', 1);
-  let best = store.get('beadsort-stars', {}); // best stars per level
-  let tubes, start, history, selected, extraUsed, moves, par, busy = false;
-  const totalStars = () => Object.values(best).reduce((a, b) => a + b, 0);
+  // Gentler climb: level N has N games before the next level (1 of level 1, 2 of level 2…)
+  let game = store.get('beadsort-game', 1);
+  let maxLevel = Math.max(store.get('beadsort-maxlevel', level), level);
+  const gamesIn = lv => lv;
+  if (game > gamesIn(level)) game = 1;
+  let best = store.get('beadsort-stars', {});   // best move stars per game
+  let bestT = store.get('beadsort-tstars', {}); // best time stars per game
+  let tubes, start, history, selected, extraUsed, helpUsed = false, moves, par, seedNum, busy = false;
+  let hintMove = null;  // [from, to] glowing after the 💡 button
+  let race = null;      // two-player race state, null when playing alone
+  const gameKey = () => game === 1 ? String(level) : level + '-' + game; // game 1 keeps old stars
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const totalStars = () => sum(best) + sum(bestT);
+
+  // ---- seeds: every game is random, and its hex code rebuilds it exactly ----
+  // Code looks like 04-3FA9C2: the level (hex) then 6 random hex digits.
+  let curSeed = '', seedPlay = false;
+  function makeSeed(lv) {
+    let r = 0;
+    try { r = crypto.getRandomValues(new Uint32Array(1))[0] & 0xFFFFFF; } catch { r = Math.floor(Math.random() * 0x1000000); }
+    return lv.toString(16).toUpperCase().padStart(2, '0') + '-' + r.toString(16).toUpperCase().padStart(6, '0');
+  }
+  function parseSeed(text) {
+    const t = String(text || '').toUpperCase().replace(/[^0-9A-F-]/g, '');
+    const m = t.match(/^([0-9A-F]{1,3})-([0-9A-F]{6})$/) || t.match(/^([0-9A-F]{2})([0-9A-F]{6})$/);
+    if (!m) return null;
+    const lv = parseInt(m[1], 16);
+    if (!(lv >= 1 && lv <= 99)) return null;
+    return { level: lv, code: lv.toString(16).toUpperCase().padStart(2, '0') + '-' + m[2], num: parseInt(m[2], 16) + 1 + lv * 16777216 }; // level is mixed in, so every level differs
+  }
+
+  // ---- high scores per level: most stars, fewest moves, fastest time, with dates ----
+  let records = store.get('beadsort-records', null);
+  if (!records) { // first time: bring over the stars from before
+    records = {};
+    new Set([...Object.keys(best), ...Object.keys(bestT)]).forEach(k => {
+      const lv = parseInt(k, 10); if (!lv) return;
+      const st = (best[k] || 0) + (bestT[k] || 0);
+      const r = records[lv] = records[lv] || {};
+      if (!r.stars || st > r.stars.v) r.stars = { v: st, d: 'before 27/11/2026', seed: '' };
+    });
+    store.set('beadsort-records', records);
+  }
+  const today = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+  function updateRecords(lv, stars, mv, ms, seed) {
+    const r = records[lv] = records[lv] || {}, d = today(), news = [];
+    if (!r.stars || stars > r.stars.v) { r.stars = { v: stars, d, seed }; news.push('stars'); }
+    if (!r.moves || mv < r.moves.v) { r.moves = { v: mv, d, seed }; news.push('moves'); }
+    if (!r.time || ms < r.time.v) { r.time = { v: ms, d, seed }; news.push('time'); }
+    store.set('beadsort-records', records);
+    return news;
+  }
 
   // ---- level setup ----
   function colorsFor(lv) { return Math.min(3 + Math.floor((lv - 1) / 2), COLORS.length); }
@@ -187,11 +415,12 @@
 
   function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 
-  function generate(lv) {
+  function generate(lv, sd = lv) {
+    CAP = capFor(lv);
     const n = colorsFor(lv);
     let empties = emptiesFor(lv);
     for (let attempt = 0; attempt < 400; attempt++) {
-      const r = rng(lv * 7919 + attempt * 104729);
+      const r = rng(sd * 7919 + attempt * 104729);
       const beads = [];
       for (let c = 0; c < n; c++) for (let i = 0; i < CAP; i++) beads.push(c);
       for (let i = beads.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [beads[i], beads[j]] = [beads[j], beads[i]]; }
@@ -202,7 +431,7 @@
       let par = solveLen(t, null);
       if (par < 0) { if (attempt === 200) empties = 2; continue; }
       // try a few different search orders and keep the shortest solution as the goal
-      for (let s = 1; s <= 8; s++) { const l = solveLen(t, rng(lv * 31 + s * 977)); if (l > 0 && l < par) par = l; }
+      for (let s = 1; s <= 8; s++) { const l = solveLen(t, rng(sd * 31 + s * 977)); if (l > 0 && l < par) par = l; }
       return { tubes: t, par };
     }
     // should never happen, but stay safe
@@ -227,14 +456,18 @@
   // Search to make sure every level can actually be solved.
   // Returns the number of moves in a solution it finds, or -1 if none found.
   // Smart move ordering (finish tubes first, stack on same colour) keeps solutions short.
-  function solveLen(init, r) {
+  function solveLen(init, r, budget = 60000) {
     const key = ts => ts.map(t => t.join(',')).sort().join('|');
     const seen = new Set();
-    const stack = [{ ts: init.map(t => t.slice()), d: 0 }];
-    let budget = 60000;
+    const stack = [{ ts: init.map(t => t.slice()), d: 0, f: null, up: null, mv: null }];
+    solveLen.first = null; solveLen.path = null;
     while (stack.length && budget-- > 0) {
-      const { ts, d } = stack.pop();
-      if (isWin(ts)) return d;
+      const node = stack.pop();
+      const { ts, d, f } = node;
+      if (isWin(ts)) {
+        const path = []; for (let x = node; x.mv; x = x.up) path.unshift(x.mv);
+        solveLen.first = f; solveLen.path = path; return d;
+      }
       const k = key(ts);
       if (seen.has(k)) continue;
       seen.add(k);
@@ -254,7 +487,7 @@
           if (isDone(n[j])) score += 3;
           if (!n[i].length || isDone(n[i])) score += 1;
           score += r ? r() * 1.5 : 0;
-          next.push({ ts: n, d: d + 1, score });
+          next.push({ ts: n, d: d + 1, score, f: f || [i, j], up: node, mv: [i, j] });
         }
       }
       next.sort((a, b) => a.score - b.score); // best last, so it's tried first
@@ -263,6 +496,38 @@
     return -1;
   }
 
+  // Shortest finish the solver can find from a position, plus the first move of it.
+  // Uses the same search orders as the move goal, so at the start it matches the goal.
+  // Every plan found is remembered along its whole route, so following a hint
+  // always stays "on track" for Oops.
+  const bestCache = new Map();
+  const posKey = ts => seedNum + '#' + ts.map(t => t.join(',')).join('|');
+  function remember(ts, path) {
+    const w = ts.map(t => t.slice());
+    for (let s = 0; s < path.length; s++) {
+      const k = posKey(w), old = bestCache.get(k), left = path.length - s;
+      if (!old || old.len < 0 || left < old.len) bestCache.set(k, { len: left, first: path[s], known: true });
+      doMove(w, path[s][0], path[s][1]);
+    }
+  }
+  function bestFinish(ts) {
+    const k = posKey(ts);
+    const had = bestCache.get(k);
+    if (had && !had.known) return had;  // fully searched before
+    let len = solveLen(ts, null), first = solveLen.first, path = solveLen.path;
+    for (let s = 1; s <= 8 && len >= 0; s++) { // no way found? don't keep searching
+      const l = solveLen(ts, rng(seedNum * 31 + s * 977));
+      if (l >= 0 && l < len) { len = l; first = solveLen.first; path = solveLen.path; }
+    }
+    if (len >= 0) remember(ts, path);
+    let out = { len, first };
+    if (had && had.len >= 0 && (len < 0 || had.len <= len)) out = { len: had.len, first: had.first };
+    bestCache.set(k, out);
+    return out;
+  }
+  // a more patient search, for "is there any way out of here at all?"
+  function canFinish(ts) { return bestFinish(ts).len >= 0 || solveLen(ts, null, 250000) >= 0; }
+
   // stars: 3 = at or under the goal, 2 = a little over, 1 = solved
   function starsFor(m, p, extra) {
     let s = m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p * 0.3)) ? 2 : 1;
@@ -270,6 +535,17 @@
     return s;
   }
   const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  // time stars: 3 = quick, 2 = steady, 1 = finished. Goals grow with the puzzle size.
+  const timeGoal = p => ({ gold: p * 4 + 5, silver: p * 8 + 10 }); // seconds
+  function timeStarsFor(ms, p) { const s = ms / 1000, g = timeGoal(p); return s <= g.gold ? 3 : s <= g.silver ? 2 : 1; }
+
+  // How far along a board is, 0 to 1 (for the race progress bars):
+  // for each colour, the tallest clean stack of it sitting at the bottom of a tube.
+  function rawProgress(ts) {
+    const n = colorsFor(level), bestRun = Array(COLORS.length).fill(0);
+    ts.forEach(t => { if (!t.length) return; let k = 0; while (k < t.length && t[k] === t[0]) k++; if (k === t.length) bestRun[t[0]] = Math.max(bestRun[t[0]], k); });
+    return bestRun.reduce((a, b) => a + b, 0) / (n * CAP);
+  }
 
   // ---- sizing ----
   function layout() {
@@ -305,14 +581,15 @@
     board.innerHTML = '';
     tubes.forEach((t, i) => {
       const el = document.createElement('div');
-      el.className = 'tube' + (i === selected ? ' selected' : '') + (isDone(t) ? ' done' : '');
+      el.className = 'tube' + (i === selected ? ' selected' : '') + (isDone(t) ? ' done' : '')
+        + (hintMove && hintMove[0] === i ? ' hintFrom' : '') + (hintMove && hintMove[1] === i ? ' hintTo' : '');
       const run = i === selected ? topRun(t) : 0;
       t.forEach((c, idx) => {
         const b = document.createElement('div');
         b.className = 'bead';
         b.style.background = `radial-gradient(circle at 35% 30%, #fff8 0, ${COLORS[c][0]} 45%)`;
         b.style.backgroundColor = COLORS[c][0];
-        b.innerHTML = symbolSVG(c);
+        b.innerHTML = beadFace(c);
         b.dataset.c = c;
         if (flying.has(i + ':' + idx)) b.style.visibility = 'hidden';
         if (c === 10 || c === 7) b.classList.add('edge'); // black and white beads get a rim
@@ -323,27 +600,42 @@
       el.addEventListener('pointerdown', e => { e.preventDefault(); tap(i, el); });
       board.appendChild(el);
     });
-    $('level').textContent = 'Level ' + level;
+    $('level').textContent = race ? 'Race · Lv ' + level : seedPlay ? 'Seed · Lv ' + level : gamesIn(level) > 1 ? `Lv ${level} · ${game}/${gamesIn(level)}` : 'Level ' + level;
     $('total').textContent = '★ ' + totalStars();
-    const now = starsFor(moves, par, extraUsed);
-    $('moves').innerHTML = `Moves <b>${moves}</b> &nbsp;·&nbsp; Goal <b>${par}</b> &nbsp;<span class="stars">${starStr(now)}</span>`;
-    $('moves').className = 'moves' + (moves > par ? ' over' : '');
+    const now = starsFor(moves, par, extraUsed || helpUsed);
+    $('moves').innerHTML = race ? `Moves <b>${moves}</b>`
+      : `Moves <b>${moves}</b> &nbsp;·&nbsp; Goal <b>${par}</b> &nbsp;<span class="stars">${starStr(now)}</span>`;
+    $('moves').className = 'moves' + (!race && moves > par ? ' over' : '');
     $('undo').disabled = !history.length;
-    $('extra').disabled = extraUsed;
+    $('rewind').disabled = !!race || !history.length;
+    $('hintBtn').disabled = !!race;
+    $('extra').disabled = extraUsed || !!race; // no extra tube in a race
+    if (race) sendProgress();
+    showSeed();
+    saveGame();
   }
+  function say(text) { const h = $('hint'); h.textContent = text; h.classList.toggle('say', !!text); }
 
   // ---- sound ----
   // iPhones only allow sound after a finished tap, and mute "game" sound with the
   // silent switch. unlock() runs on every tap-release and fixes both.
   let ac = null, sfxBus, musicBus, echo, sfxOn = store.get('beadsort-sfx', true), musicOn = store.get('beadsort-music', true);
+  let sfxVol = store.get('beadsort-sfxvol', 100), musicVol = store.get('beadsort-musicvol', 100);
+  let soundSet = store.get('beadsort-soundset', 'inst'), musicStyle = store.get('beadsort-musicstyle', 'band'), iconSet = store.get('beadsort-icons', 'sym');
+  const sfxGain = () => sfxOn ? sfxVol / 100 : 0;
+  const musicGain = () => musicOn ? .55 * musicVol / 100 : 0;
+  function applyVolumes() {
+    if (sfxBus) sfxBus.gain.setTargetAtTime(sfxGain(), ac.currentTime, .03);
+    if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ac.currentTime, .03);
+  }
   const silent = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
   silent.loop = true; silent.setAttribute('playsinline', '');
   function makeContext() {
     if (ac) return;
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(ac.destination);
-      musicBus = ac.createGain(); musicBus.gain.value = musicOn ? .55 : 0; musicBus.connect(ac.destination);
+      sfxBus = ac.createGain(); sfxBus.gain.value = sfxGain(); sfxBus.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(ac.destination);
       // a soft echo for the music
       echo = ac.createDelay(1); echo.delayTime.value = .32;
       const fb = ac.createGain(); fb.gain.value = .33;
@@ -364,10 +656,14 @@
     if (!ac) return;
     if (document.hidden) { ac.suspend(); silent.pause(); } else unlock();
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  window.addEventListener('blur', () => pauseGame());
+  window.addEventListener('pagehide', () => { pauseGame(); saveGame(); });
 
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   function note(freq, t, dur, { type = 'sine', vol = .15, attack = .005, bus = sfxBus, slideTo = 0, cutoff = 0, send = 0, vibrato = 0, tremolo = 0 } = {}) {
     if (!ac || ac.state !== 'running') return;
+    if (bus === musicBus && musicStyle === 'chip') { type = type === 'sine' ? 'triangle' : 'square'; vol *= .5; cutoff = 0; } // 8-bit arcade sound
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
@@ -412,9 +708,46 @@
     ['electric piano',9, (f, t) => { partials(f, t, .9, [[1, .14], [2, .04, .5], [1.003, .06]], { tremolo: 6 }); }],
     ['gong',          5, (f, t) => { partials(f, t, 2.4, [[1, .16], [1.48, .05, .7], [2.1, .04, .5]], { send: .5, attack: .02 }); }],
   ];
+  // A shaped voice for silly and animal sounds: the pitch follows a path, with an optional wobble.
+  function voice(t, dur, { type = 'sawtooth', path, vol = .2, filter = 'lowpass', cut = 1000, q = 1, wob = 0, wobDepth = 0, attack = .01 }) {
+    if (!ac || ac.state !== 'running') return;
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(path[0][1], t);
+    path.slice(1).forEach(([at, fr]) => o.frequency.linearRampToValueAtTime(fr, t + at * dur));
+    f.type = filter; f.frequency.value = cut; f.Q.value = q;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.setValueAtTime(vol, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    if (wob) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = wob; lg.gain.value = wobDepth; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+    o.connect(f).connect(g).connect(sfxBus); o.start(t); o.stop(t + dur + .05);
+  }
+  // 💨 Silly: a fart on every bead, each colour a different note and length
+  function fart(c, f, t) {
+    const b = f / 4, len = .22 + (c % 4) * .11;
+    voice(t, len, { path: [[0, b * 1.3], [.6, b], [1, b * .7]], vol: .3, cut: 300 + c * 35, q: 7, wob: 16 + c * 3, wobDepth: b * .45 });
+    noise(t, len * .9, { vol: .07, type: 'lowpass', freq: 450 });
+    if (c % 3 === 0) noise(t + len, .07, { vol: .08, type: 'bandpass', freq: 900 }); // pfft!
+  }
+  // 🐾 Animals: pitched to the bead's note, so they still make a tune
+  const ANIMALS = [
+    (r, t) => [[.0, 600, .09], [.1, 720, .09], [.2, 660, .09], [.3, 950, .4]].forEach(([d, fr, l]) => voice(t + d, l, { path: [[0, fr * r], [1, fr * r * .9]], vol: .12, filter: 'bandpass', cut: 1600 * r, q: 2, wob: 8, wobDepth: 20 })), // rooster
+    (r, t) => [0, .11].forEach(d => voice(t + d, .07, { type: 'sine', path: [[0, 2400 * r], [1, 3600 * r]], vol: .12, cut: 9000 })),                                                      // chick
+    (r, t) => voice(t, 1.1, { type: 'sine', path: [[0, 180 * r], [.4, 420 * r], [1, 140 * r]], vol: .22, cut: 2000, attack: .15 }),                                                              // whale
+    (r, t) => { voice(t, .7, { path: [[0, 110 * r], [.3, 150 * r], [1, 70 * r]], vol: .3, cut: 500, q: 3, wob: 22, wobDepth: 30 }); noise(t, .6, { vol: .18, type: 'lowpass', freq: 600, sweepTo: 200 }); }, // lion
+    (r, t) => [0, .15].forEach(d => voice(t + d, .1, { type: 'square', path: [[0, 170 * r], [1, 140 * r]], vol: .14, filter: 'bandpass', cut: 650, q: 5, wob: 45, wobDepth: 40 })),               // frog
+    (r, t) => [[0, .28, 400], [.36, .45, 360]].forEach(([d, l, fr]) => voice(t + d, l, { type: 'sine', path: [[0, fr * r], [1, fr * r * .93]], vol: .18, cut: 3000, attack: .06 })),            // owl
+    (r, t) => [0, .18].forEach(d => voice(t + d, .14, { type: 'square', path: [[0, 240 * r], [1, 190 * r]], vol: .16, filter: 'bandpass', cut: 900, q: 8, wob: 30, wobDepth: 35 })),            // pig
+    (r, t) => voice(t, .6, { path: [[0, 380 * r], [.2, 420 * r], [1, 360 * r]], vol: .16, filter: 'bandpass', cut: 1300, q: 3, wob: 9, wobDepth: 45, attack: .03 }),                             // sheep
+    (r, t) => [0, .2].forEach(d => { voice(t + d, .13, { path: [[0, 300 * r], [1, 150 * r]], vol: .24, filter: 'bandpass', cut: 800, q: 2 }); noise(t + d, .06, { vol: .06, type: 'bandpass', freq: 1200 }); }), // dog
+    (r, t) => voice(t, .7, { path: [[0, 650 * r], [.3, 1150 * r], [1, 900 * r]], vol: .16, filter: 'bandpass', cut: 1500, q: 3, wob: 7, wobDepth: 50, attack: .04 }),                           // elephant
+    (r, t) => voice(t, .55, { path: [[0, 520 * r], [.35, 820 * r], [1, 460 * r]], vol: .16, filter: 'bandpass', cut: 1600, q: 5, attack: .04 }),                                               // cat
+  ];
   function playBead(c, step = 0, t = now()) {
     const [, base, play] = INSTRUMENTS[c] || INSTRUMENTS[0];
-    play(hz(deg(base + step)), t);
+    const f = hz(deg(base + step));
+    if (soundSet === 'fart') fart(c, f, t);
+    else if (soundSet === 'animal') (ANIMALS[c] || ANIMALS[0])(Math.max(.6, Math.min(1.7, f / hz(72))), t);
+    else play(f, t);
   }
   const sfx = {
     pick()     { const t = now(); note(480, t, .12, { slideTo: 760, vol: .14 }); },
@@ -446,6 +779,19 @@
     const [root, kind] = song.chords[bar % song.chords.length];
     const chord = TONES[kind].map(x => root + x);
     const M = { bus: musicBus };
+    if (musicStyle === 'silly' && mood !== 'frozen') {
+      // 🎪 Circus: oom-pah tuba, chord stabs and a kazoo tune (faster when on fire)
+      if (step % 8 === 0) note(hz(root - 12), t, .3, { ...M, type: 'triangle', vol: .3 });
+      if (step % 8 === 4) note(hz(root - 5), t, .25, { ...M, type: 'triangle', vol: .22 });
+      if (step % 4 === 2) chord.forEach(n => note(hz(n + 12), t, .12, { ...M, type: 'square', vol: .025, cutoff: 1400 }));
+      if (mood === 'fire' && step % 2 === 1) noise(t, .04, { bus: musicBus, vol: .05, freq: 8000 });
+      if (step % 2 === 0 && Math.random() < .6) {
+        walk = Math.max(0, Math.min(song.scale.length - 1, walk + [-1, 1, 1, -2, 2][Math.floor(Math.random() * 5)]));
+        note(hz(song.scale[walk]), t, .28, { ...M, type: 'sawtooth', vol: .05, cutoff: 1800, vibrato: 7 });
+      }
+      return;
+    }
+    if (musicStyle === 'chip' && mood === 'calm' && step % 2 === 1) note(hz(chord[(step >> 1) % chord.length] + 24), t, .07, { ...M, vol: .05 }); // arcade arpeggio
     if (mood === 'calm') {
       if (step % 8 === 0) note(hz(root), t, .5, { ...M, type: 'triangle', vol: .16 });
       if (step === 0) chord.forEach(n => note(hz(n + 12), t, 2.2, { ...M, vol: .035, attack: .3 }));
@@ -467,7 +813,7 @@
   function currentBpm() {
     if (mode === 'fire') return SONGS.fire.bpm;
     if (mode === 'frozen') return SONGS.frozen.bpm;
-    return SONGS.calm.bpm + heat * 24; // speeds up as it gets hotter, slows as it cools
+    return (musicStyle === 'silly' ? 118 : musicStyle === 'chip' ? 108 : SONGS.calm.bpm) + heat * 24; // speeds up as it gets hotter, slows as it cools
   }
   setInterval(() => {
     if (!ac || ac.state !== 'running' || !musicOn) return;
@@ -481,9 +827,50 @@
   }, 25);
 
   function setToggle(id, on) { $(id).classList.toggle('off', !on); }
-  $('sfxBtn').onclick = () => { sfxOn = !sfxOn; store.set('beadsort-sfx', sfxOn); if (sfxBus) sfxBus.gain.value = sfxOn ? 1 : 0; setToggle('sfxBtn', sfxOn); };
-  $('musicBtn').onclick = () => { musicOn = !musicOn; store.set('beadsort-music', musicOn); if (musicBus) musicBus.gain.value = musicOn ? .55 : 0; setToggle('musicBtn', musicOn); };
+  $('sfxBtn').onclick = () => { sfxOn = !sfxOn; store.set('beadsort-sfx', sfxOn); applyVolumes(); setToggle('sfxBtn', sfxOn); };
+  $('musicBtn').onclick = () => { musicOn = !musicOn; store.set('beadsort-music', musicOn); applyVolumes(); setToggle('musicBtn', musicOn); };
   setToggle('sfxBtn', sfxOn); setToggle('musicBtn', musicOn);
+
+  // ---- settings panel ----
+  $('sfxVol').value = sfxVol; $('musicVol').value = musicVol;
+  $('sfxVol').oninput = e => {
+    sfxVol = +e.target.value; store.set('beadsort-sfxvol', sfxVol);
+    if (!sfxOn && sfxVol > 0) { sfxOn = true; store.set('beadsort-sfx', true); setToggle('sfxBtn', true); }
+    applyVolumes();
+  };
+  $('sfxVol').onchange = () => sfx.pick(); // a little sample so you hear the new level
+  $('musicVol').oninput = e => {
+    musicVol = +e.target.value; store.set('beadsort-musicvol', musicVol);
+    if (!musicOn && musicVol > 0) { musicOn = true; store.set('beadsort-music', true); setToggle('musicBtn', true); }
+    applyVolumes();
+  };
+  // Sound, music and picture choices
+  function showChoices() {
+    const cur = { sound: soundSet, music: musicStyle, icons: iconSet };
+    document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur[seg.dataset.key])));
+  }
+  document.querySelectorAll('.seg button').forEach(btn => btn.onclick = () => {
+    const key = btn.parentElement.dataset.key, v = btn.dataset.v;
+    if (key === 'sound') { soundSet = v; store.set('beadsort-soundset', v); unlock(); setTimeout(() => [0, 1, 2, 3, 4].forEach((c, i) => playBead(c, 0, now() + i * .28)), 60); }
+    if (key === 'music') { musicStyle = v; store.set('beadsort-musicstyle', v); }
+    if (key === 'icons') { iconSet = v; store.set('beadsort-icons', v); render(); }
+    showChoices();
+  });
+  showChoices();
+  let pickLevel = level;
+  function showLevelPick() {
+    $('lvShow').textContent = pickLevel;
+    $('lvDown').disabled = pickLevel <= 1 || !!race;
+    $('lvUp').disabled = pickLevel >= maxLevel || !!race;
+  }
+  $('gearBtn').onclick = () => { pickLevel = level; showLevelPick(); $('settings').classList.add('show'); };
+  $('lvDown').onclick = () => { pickLevel--; showLevelPick(); };
+  $('lvUp').onclick = () => { pickLevel++; showLevelPick(); };
+  $('closeSettings').onclick = () => {
+    $('settings').classList.remove('show');
+    if (pickLevel !== level && !race) { level = pickLevel; game = 1; seedPlay = false; newLevel(); }
+    if (fromWelcome) { fromWelcome = false; showWelcome(); }
+  };
 
   // ---- input ----
   // Beads in the air: key "tube:slot" -> { ghost, anim }. Moves don't wait for
@@ -497,8 +884,8 @@
   }
 
   function tap(i, el) {
-    if (won) return;
-    $('hint').textContent = '';
+    if (won || (race && !race.running)) return;
+    say(''); hintMove = null;
     if (selected === null) {
       if (!tubes[i].length) return;
       selected = i; sfx.pick(); render(); return;
@@ -581,40 +968,175 @@
     if (!flying.size && isWin(tubes) && !won) { won = true; setTimeout(win, 250); }
   }
 
+  const starSpans = s => [0, 1, 2].map(i => `<span class="${i < s ? 'on' : ''}" style="animation-delay:${.15 + i * .2}s">★</span>`).join('');
   function win() {
     stopClock();
-    const s = starsFor(moves, par, extraUsed);
-    const isBest = s > (best[level] || 0);
-    if (isBest) { best[level] = s; store.set('beadsort-stars', best); }
-    $('winStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < s ? 'on' : ''}" style="animation-delay:${.15 + i * .2}s">★</span>`).join('');
-    const msg = moves < par ? `Wow! ${moves} moves — even better than the goal of ${par}!`
+    const ms = Date.now() - levelStart;
+    if (race) { raceFinished(ms); return; }
+    const s = starsFor(moves, par, extraUsed || helpUsed);
+    const ts = timeStarsFor(ms, par);
+    const k = gameKey();
+    if (!seedPlay) {
+      if (s > (best[k] || 0)) { best[k] = s; store.set('beadsort-stars', best); }
+      if (ts > (bestT[k] || 0)) { bestT[k] = ts; store.set('beadsort-tstars', bestT); }
+    }
+    const news = updateRecords(level, s + ts, moves, ms, curSeed);
+    store.set('beadsort-save', null); // finished: nothing to continue
+    $('winStars').innerHTML = starSpans(s);
+    $('winTStars').innerHTML = starSpans(ts);
+    $('winTStars').parentElement.style.display = '';
+    $('winStars').parentElement.style.display = '';
+    $('winTitle').textContent = 'Sorted!';
+    const msg = moves < par ? `Wow! ${moves} moves, even better than the goal of ${par}!`
       : moves === par ? `Perfect! You hit the goal of ${par} moves.`
-      : `${moves} moves. Goal was ${par} — try again for 3 stars?`;
-    $('winText').textContent = msg + (extraUsed ? ' (Extra tube used: max 2 stars)' : '') + ' Time: ' + fmt(Date.now() - levelStart) + '.';
-    $('retry').style.display = s < 3 ? '' : 'none';
+      : `${moves} moves. Goal was ${par}.`;
+    const g = timeGoal(par);
+    const tmsg = ts === 3 ? ` Super quick: ${fmt(ms)}!` : ` Time ${fmt(ms)}. Under ${fmt(g.gold * 1000)} gets 3 time stars.`;
+    $('winText').textContent = msg + (extraUsed || helpUsed ? ` (${[extraUsed && 'Extra tube', helpUsed && 'Hint/Oops'].filter(Boolean).join(' and ')} used: max 2 move stars)` : '') + tmsg;
+    $('retry').style.display = s < 3 || ts < 3 ? '' : 'none';
+    $('retry').textContent = '⟳ Try for 3 stars';
+    if (news.length) $('winText').textContent += ' 🏆 New level ' + level + ' record: ' + news.map(n => ({ stars: 'most stars', moves: 'fewest moves', time: 'fastest time' })[n]).join(', ') + '!';
+    const last = game >= gamesIn(level);
+    $('next').textContent = seedPlay ? `Continue from here: Level ${level + 1} ▶` : last ? `Level ${level + 1} ▶` : `Game ${game + 1} of ${gamesIn(level)} ▶`;
+    $('backMine').style.display = seedPlay ? '' : 'none';
     $('total').textContent = '★ ' + totalStars();
     $('win').classList.add('show');
     sfx.win();
     confetti();
   }
 
-  function newLevel() {
-    const g = generate(level);
+  function setPuzzle(g) {
     tubes = g.tubes; par = g.par;
     start = tubes.map(t => t.slice());
-    clearFlights(); won = false; resetHeat();
-    history = []; selected = null; extraUsed = false; moves = 0;
-    store.set('beadsort-level', level);
+    clearFlights(); won = false; resetHeat(); resetClock();
+    history = []; selected = null; extraUsed = false; helpUsed = false; moves = 0; hintMove = null; say('');
+    bestCache.clear();
     layout(); render();
   }
+  // A new game. sameSeed = replay the exact same beads (Try again).
+  function newLevel(sameSeed = false) {
+    if (!sameSeed || !curSeed) curSeed = makeSeed(level);
+    seedNum = parseSeed(curSeed).num;
+    if (!seedPlay) {
+      store.set('beadsort-level', level); store.set('beadsort-game', game);
+      if (level > maxLevel) { maxLevel = level; store.set('beadsort-maxlevel', maxLevel); }
+    }
+    setPuzzle(generate(level, seedNum));
+  }
+  function showSeed() {
+    $('seedline').innerHTML = race ? '' : `Seed <b id="seedCode">${curSeed}</b>${seedPlay ? ' · seed game' : ''}`;
+    const b = $('seedCode');
+    if (b) b.onclick = () => { try { navigator.clipboard.writeText(curSeed).then(() => say('Seed copied: ' + curSeed), () => {}); } catch {} };
+  }
 
-  $('next').onclick = () => { $('win').classList.remove('show'); level++; newLevel(); };
-  $('retry').onclick = () => { $('win').classList.remove('show'); restartLevel(); };
-  function restartLevel() { clearFlights(); won = false; resetHeat(); const g = generate(level); tubes = g.tubes; par = g.par; start = tubes.map(t => t.slice()); history = []; selected = null; extraUsed = false; moves = 0; layout(); render(); }
-  $('undo').onclick = () => { if (won || !history.length) return; clearFlights(); tubes = history.pop(); selected = null; moves = Math.max(0, moves - 1); sfx.undo(); layout(); render(); };
-  $('restart').onclick = () => { if (won) return; clearFlights(); tubes = start.map(t => t.slice()); if (extraUsed) tubes.push([]); history = []; selected = null; moves = 0; sfx.restart(); layout(); render(); };
-  $('extra').onclick = () => { if (won || extraUsed) return; clearFlights(); extraUsed = true; tubes.push([]); start.push([]); history = history.map(h => (h.push([]), h)); sfx.extra(); layout(); render(); };
-  window.addEventListener('resize', () => { clearFlights(); layout(); render(); });
+  // ---- saving: after every move, in this browser ----
+  let loadingFile = false; // while a save file is being loaded, don't save over it
+  function saveGame() {
+    if (race || !tubes || won || loadingFile) return;
+    store.set('beadsort-save', {
+      v: 1, level, game, seed: curSeed, seedPlay, tubes, start, history: history.slice(-300),
+      moves, extraUsed, helpUsed, elapsed: (paused ? pausedAt : Date.now()) - levelStart, savedAt: Date.now()
+    });
+  }
+  function loadGame(sv) {
+    try {
+      const p = parseSeed(sv.seed);
+      if (!p || !Array.isArray(sv.tubes)) return false;
+      level = sv.level; game = sv.game; seedPlay = !!sv.seedPlay; curSeed = p.code; seedNum = p.num;
+      setPuzzle(generate(level, seedNum));          // same beads, and the move goal
+      tubes = sv.tubes; start = sv.start || start; history = sv.history || [];
+      moves = sv.moves || 0; extraUsed = !!sv.extraUsed; helpUsed = !!sv.helpUsed;
+      resetClock(Date.now() - Math.max(0, sv.elapsed || 0)); lastMove = Date.now();
+      layout(); render();
+      return true;
+    } catch { return false; }
+  }
+
+  function showBanner(text, color = '#ffd54a') {
+    const b = $('banner'); b.textContent = text; b.style.color = color; b.style.textShadow = '';
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  }
+  $('next').onclick = () => {
+    $('win').classList.remove('show');
+    if (race) { leaveRace(); return; }
+    if (seedPlay) { seedPlay = false; level++; game = 1; newLevel(); showBanner('Level ' + level + '!'); return; } // carry on from the seed's level
+    if (game >= gamesIn(level)) { level++; game = 1; newLevel(); showBanner('Level ' + level + '!'); }
+    else { game++; newLevel(); }
+  };
+  $('backMine').onclick = () => {
+    $('win').classList.remove('show');
+    seedPlay = false; level = store.get('beadsort-level', 1); game = store.get('beadsort-game', 1); newLevel();
+  };
+  $('retry').onclick = () => {
+    $('win').classList.remove('show');
+    if (race) { raceAgain(); return; }
+    newLevel(true); // the very same beads again
+  };
+  $('undo').onclick = () => { if (won || !history.length) return; clearFlights(); tubes = history.pop(); selected = null; hintMove = null; say(''); moves = Math.max(0, moves - 1); sfx.undo(); layout(); render(); };
+  // Restart = a real fresh start: beads, moves AND the clocks go back to zero.
+  // (In a race the race clock keeps going, so it stays fair.)
+  $('restart').onclick = () => {
+    if (won || (race && !race.running)) return;
+    clearFlights(); tubes = start.map(t => t.slice()); if (extraUsed) tubes.push([]);
+    history = []; selected = null; moves = 0; hintMove = null; say('');
+    resetHeat(); parts = []; if (!race) resetClock(); // level clock, move clock, hot/cold all back to zero
+    sfx.restart(); layout(); render();
+  };
+  $('extra').onclick = () => { if (won || extraUsed || race) return; clearFlights(); extraUsed = true; tubes.push([]); start.push([]); history = history.map(h => (h.push([]), h)); hintMove = null; sfx.extra(); layout(); render(); };
+
+  // Thinking can take a moment on big levels: show the button as busy, then think.
+  function thinking(btn, job) {
+    if (busy || won) return;
+    busy = true; btn.classList.add('busy');
+    setTimeout(() => { try { job(); } finally { busy = false; btn.classList.remove('busy'); } }, 30);
+  }
+
+  // 💡 Hint: light up one good next move.
+  $('hintBtn').onclick = () => {
+    if (race || won) return;
+    if (flying.size) { say('Wait for the beads to land…'); return; }
+    thinking($('hintBtn'), () => {
+      const b = bestFinish(tubes);
+      if (b.len < 0 || !b.first) {
+        hintMove = null;
+        say(canFinish(tubes) ? 'Hmm, tricky! Try ⏪ Oops' : 'Stuck! Tap ⏪ Oops to go back');
+      } else {
+        hintMove = b.first; selected = null; helpUsed = true;
+        say('Move the glowing yellow tube onto the green one');
+        sfx.pick();
+      }
+      render();
+    });
+  };
+
+  // ⏪ Oops! Go back to the last move where you could still get 3 stars
+  // (or, if you're stuck, to the last move where you could still finish).
+  $('rewind').onclick = () => {
+    if (race || won || !history.length) return;
+    thinking($('rewind'), () => {
+      clearFlights();
+      const states = [...history, tubes.map(t => t.slice())];
+      const n = states.length - 1;
+      const fine = i => { const b = bestFinish(states[i]); return b.len >= 0 && i + b.len <= par; };
+      if (fine(n)) {
+        say("No mistakes yet. You're on track for the goal! 👍");
+        render(); return;
+      }
+      const stuck = !canFinish(states[n]);
+      let back = 0;
+      for (let i = n - 1; i > 0; i--) if (fine(i)) { back = i; break; }
+      tubes = states[back];
+      helpUsed = true;
+      history = history.slice(0, back);
+      moves = back; selected = null; hintMove = null;
+      sfx.undo();
+      say(back === 0
+        ? (stuck ? 'You got stuck. Back to the start!' : 'Back to the start to beat the goal')
+        : (stuck ? `You got stuck. Back to move ${back}!` : `Move ${back + 1} was the slip. Back to move ${back}`));
+      layout(); render();
+    });
+  };
+  window.addEventListener('resize', () => { if (!tubes) return; clearFlights(); layout(); render(); });
 
   // ---- confetti ----
   function confetti() {
@@ -638,11 +1160,14 @@
   const fmt = ms => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function stopClock() { endedAt = Date.now(); }
   setInterval(() => {
-    const now = endedAt || Date.now();
-    $('levelClock').textContent = '⏱ ' + fmt(now - levelStart);
+    const now = endedAt || (paused ? pausedAt : Date.now());
+    const lc = $('levelClock');
+    if (race && !race.running && !race.doneMs) lc.textContent = '⏱ 0:00';
+    else if (race) lc.textContent = '⏱ ' + fmt(now - levelStart);
+    else lc.innerHTML = '⏱ ' + fmt(now - levelStart) + `<span class="tstars">${starStr(timeStarsFor(now - levelStart, par))}</span>`;
     const m = (now - lastMove) / 1000;
     const mc = $('moveClock');
-    mc.textContent = 'This move ' + m.toFixed(1) + 's';
+    mc.textContent = 'Move ' + m.toFixed(1) + 's';
     mc.className = 'clock' + (endedAt ? '' : m < 2 ? ' fast' : m > 4 ? ' slow' : '');
   }, 100);
 
@@ -692,7 +1217,8 @@
     else if (mode === 'frozen' && dt < 3) setMode('');    // speed up and the ice melts
     paintSky();
   }
-  function resetHeat() { heat = 0; hotRun = coldRun = 0; setMode(''); levelStart = lastMove = Date.now(); endedAt = 0; paintSky(); }
+  function resetHeat() { heat = 0; hotRun = coldRun = 0; setMode(''); lastMove = Date.now(); paintSky(); }
+  function resetClock(at = Date.now()) { levelStart = lastMove = at; endedAt = 0; }
 
   // ---- flames & snow ----
   const fx = $('fx'), g = fx.getContext('2d');
@@ -734,7 +1260,393 @@
     else { fxOn = false; g.clearRect(0, 0, W, H); }
   }
 
-  newLevel();
+  // ---- two players: a race on your own phones ----
+  // Both phones get the exact same beads (from a shared 4-letter code). Each phone
+  // shares only its name and how far along it is, so the other can draw a bar.
+  let roomP = null;
+  function getRoom() {
+    if (!roomP) roomP = (async () => {
+      try { return window.claude && typeof window.claude.use === 'function' ? await window.claude.use('room') : null; }
+      catch { return null; }
+    })();
+    return roomP;
+  }
+  setTimeout(getRoom, 0);
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  const codeNum = code => { let h = 7; for (const ch of code) h = (h * 31 + ch.charCodeAt(0)) % 1000003; return h; };
+  const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 12);
+  let myName = store.get('beadsort-name', '');
+
+  const others = () => race ? race.peers.filter(p => !p.sameTab && p.kind === 'viewer') : [];
+  const peerName = p => cleanName(p && p.presence && p.presence.name) || 'Friend';
+  const opponent = () => others()[0] || null;
+  const hostPeer = () => others().find(p => p.presence && p.presence.host === true) || null;
+
+  function el(tag, props = {}, kids = []) {
+    const e = document.createElement(tag);
+    Object.entries(props).forEach(([k, v]) => k === 'text' ? (e.textContent = v) : k === 'cls' ? (e.className = v) : (e[k] = v));
+    kids.forEach(k => e.appendChild(k));
+    return e;
+  }
+  function panel(...kids) { const c = $('raceCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); $('racePanel').classList.add('show'); }
+  const closePanel = () => $('racePanel').classList.remove('show');
+
+  $('raceBtn').onclick = () => race ? showLobby() : showRaceHome();
+
+  function showRaceHome(err = '') {
+    const name = el('input', { type: 'text', id: 'rName', maxLength: 12, placeholder: 'Your name', value: myName });
+    const code = el('input', { type: 'text', id: 'rCode', maxLength: 4, placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off' });
+    code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    const saveName = () => { myName = cleanName(name.value) || 'Player'; store.set('beadsort-name', myName); };
+    panel(
+      el('h2', { text: '👥 Two players' }),
+      el('p', { cls: 'note', text: 'Race a friend on their own phone. You both get exactly the same beads. Fastest time wins!' }),
+      name,
+      el('button', { text: 'Start a race', style: 'margin-top:12px', onclick: () => { saveName(); startRace(newCode(), true); } }),
+      el('p', { cls: 'note', text: '…or type the code from your friend’s phone:' }),
+      code,
+      el('button', { cls: 'alt', text: 'Join race', onclick: () => {
+        if (code.value.length !== 4) { showRaceHome('The code has 4 letters'); return; }
+        saveName(); startRace(code.value, false);
+      } }),
+      ...(err ? [el('p', { cls: 'note', text: err, style: 'color:#c0392b;opacity:1;font-weight:700' })] : []),
+      el('button', { cls: 'ghost', text: 'Close', onclick: closePanel })
+    );
+  }
+
+  async function startRace(code, host) {
+    panel(el('h2', { text: 'Connecting…' }), el('p', { cls: 'note', text: 'Opening the race room' }));
+    const lobby = await getRoom();
+    if (!lobby) { showRaceHome('Two players needs the game opened from its Claude link while signed in.'); return; }
+    let room;
+    try { room = await lobby.join('beadsort-' + code.toLowerCase()); }
+    catch { showRaceHome('Couldn’t connect. Check the internet and try again.'); return; }
+    race = { code, host, room, peers: room.peers(), level, round: 0, lastGo: 0, running: false, doneMs: 0, p0: 0,
+             savedLevel: level, savedGame: game, oppDoneSeen: false };
+    room.onPeers(ch => { if (!race || race.room !== room) return; race.peers = ch.peers; onRoomChange(); },
+                 () => { if (race && race.room === room) { say('Lost the connection to the race'); } });
+    room.presence({ name: myName, host, level, round: 0, go: 0, prog: 0, done: 0 }).catch(() => {});
+    showLobby();
+  }
+
+  function showLobby() {
+    if (!race) return;
+    const list = el('div', { cls: 'players' });
+    const me = el('div', {}, [el('span', { text: myName + ' (you)' }), el('span', { text: race.host ? '⭐ host' : '' })]);
+    list.appendChild(me);
+    others().forEach(p => list.appendChild(el('div', {}, [el('span', { text: peerName(p) }), el('span', { text: p.presence && p.presence.host ? '⭐ host' : '' })])));
+    const kids = [
+      el('h2', { text: '👥 Race room' }),
+      el('p', { cls: 'note', text: race.host ? 'Tell your friend this code:' : 'Race code:' }),
+      el('div', { cls: 'code', text: race.code }),
+      list
+    ];
+    if (race.host) {
+      const lv = el('b', { text: race.level, style: 'display:inline-block;min-width:34px;text-align:center' });
+      const setLv = d => { race.level = Math.max(1, Math.min(maxLevel, race.level + d)); lv.textContent = race.level; race.room.presence({ level: race.level }).catch(() => {}); };
+      kids.push(el('div', { cls: 'row' }, [el('span', { text: 'Level' }),
+        el('span', {}, [el('button', { cls: 'small', text: '−', onclick: () => setLv(-1) }), document.createTextNode(' '), lv, document.createTextNode(' '), el('button', { cls: 'small', text: '+', onclick: () => setLv(1) })])]));
+      const ready = others().length > 0;
+      kids.push(el('button', { text: ready ? (race.running ? 'Race again ▶' : 'Start! ▶') : 'Waiting for a friend…', disabled: !ready, onclick: hostGo }));
+    } else {
+      const h = hostPeer();
+      kids.push(el('p', { cls: 'note', text: h ? `Level ${+h.presence.level || 1} · waiting for ${peerName(h)} to press Start…` : 'Looking for the host…' }));
+    }
+    kids.push(el('button', { cls: 'ghost', text: race.running ? '✖ Leave race' : '✖ Leave', onclick: () => { closePanel(); leaveRace(); } }));
+    if (race.running) kids.push(el('button', { cls: 'ghost', text: 'Back to the race', onclick: closePanel }));
+    panel(...kids);
+  }
+
+  function onRoomChange() {
+    if (!race) return;
+    if ($('racePanel').classList.contains('show')) showLobby();
+    // the host pressed Start: everyone begins together
+    if (!race.host) {
+      const h = hostPeer();
+      const go = h && +h.presence.go;
+      if (go && go !== race.lastGo) {
+        race.lastGo = go;
+        race.level = Math.max(1, Math.min(30, +h.presence.level || 1));
+        race.round = +h.presence.round || 0;
+        beginCountdown();
+      }
+    }
+    updateRaceBars();
+    const o = opponent();
+    if (o && +o.presence.done && !race.oppDoneSeen && race.running) {
+      race.oppDoneSeen = true;
+      showBanner(peerName(o) + ' finished!', '#ff9b54');
+    }
+    if (race.doneMs && $('win').classList.contains('show')) showRaceResult();
+  }
+
+  function hostGo() {
+    if (!race || !race.host) return;
+    race.round++; race.lastGo = Date.now();
+    race.room.presence({ level: race.level, round: race.round, go: race.lastGo, prog: 0, done: 0 }).catch(() => {});
+    beginCountdown();
+  }
+  function raceAgain() { if (race && race.host) hostGo(); else showLobby(); }
+
+  function beginCountdown() {
+    closePanel(); $('win').classList.remove('show'); $('settings').classList.remove('show');
+    race.running = false; race.doneMs = 0; race.oppDoneSeen = false;
+    level = race.level; game = 1;
+    seedNum = codeNum(race.code) * 50 + race.round + 7; // same code + round = same beads on every phone
+    $('race').classList.add('show'); // show the bars first so the tubes size to the space left
+    setPuzzle(generate(level, seedNum));
+    race.p0 = rawProgress(tubes);
+    race.room.presence({ prog: 0, done: 0 }).catch(() => {});
+    updateRaceBars();
+    const cd = $('countdown');
+    let n = 3;
+    const tick = () => {
+      if (!race) { cd.classList.remove('show'); return; }
+      if (n > 0) { cd.textContent = n; cd.classList.add('show'); sfx.pick(); n--; setTimeout(tick, 800); }
+      else {
+        cd.textContent = 'GO!'; sfx.extra();
+        race.running = true; resetClock(); resetHeat(); render();
+        say('Go go go! 🏁');
+        setTimeout(() => cd.classList.remove('show'), 600);
+      }
+    };
+    tick();
+  }
+
+  function myProgress() {
+    if (!race) return 0;
+    if (race.doneMs) return 1;
+    const p0 = race.p0 >= 1 ? 0 : race.p0;
+    return Math.max(0, Math.min(1, (rawProgress(tubes) - p0) / (1 - p0)));
+  }
+  function sendProgress() {
+    if (!race || !race.room) return;
+    const p = Math.round(myProgress() * 100) / 100;
+    if (p !== race.lastSent) { race.lastSent = p; race.room.presence({ prog: p }).catch(() => {}); }
+    updateRaceBars();
+  }
+  function updateRaceBars() {
+    if (!race) { $('race').classList.remove('show'); return; }
+    const o = opponent();
+    $('raceThem').textContent = o ? peerName(o) : 'Waiting for a friend…';
+    const op = o ? Math.max(0, Math.min(1, +o.presence.prog || 0)) : 0;
+    const od = o ? +o.presence.done || 0 : 0;
+    $('raceThemBar').style.width = (od ? 100 : op * 100) + '%';
+    $('raceThemTxt').textContent = !o ? '' : od ? '✓ ' + fmt(od) : Math.round(op * 100) + '%';
+    const mp = myProgress();
+    $('raceMeBar').style.width = mp * 100 + '%';
+    $('raceMeTxt').textContent = race.doneMs ? '✓ ' + fmt(race.doneMs) : Math.round(mp * 100) + '%';
+  }
+
+  function raceFinished(ms) {
+    race.running = false; race.doneMs = ms;
+    race.room.presence({ prog: 1, done: ms }).catch(() => {});
+    updateRaceBars();
+    showRaceResult(true);
+  }
+  function showRaceResult(first = false) {
+    const o = opponent();
+    const od = o ? +o.presence.done || 0 : 0;
+    const iWon = !od || race.doneMs <= od;
+    $('winStars').parentElement.style.display = 'none';
+    $('winTStars').parentElement.style.display = 'none';
+    $('winTitle').textContent = !o ? 'Finished! 🏁' : iWon ? 'You won! 🏆' : peerName(o) + ' won!';
+    $('winText').textContent = 'Your time: ' + fmt(race.doneMs) + '. '
+      + (!o ? '' : od ? peerName(o) + ': ' + fmt(od) + '.' : peerName(o) + ' is still sorting…');
+    $('next').textContent = '✖ Leave race';
+    $('backMine').style.display = 'none';
+    $('retry').style.display = '';
+    $('retry').textContent = race.host ? '⟳ Race again' : 'Waiting for the host to race again…';
+    $('win').classList.add('show');
+    if (first) { sfx.win(); if (iWon) confetti(); }
+  }
+
+  function leaveRace() {
+    if (!race) return;
+    const r = race; race = null;
+    r.room.leave().catch(() => {});
+    $('race').classList.remove('show');
+    $('countdown').classList.remove('show');
+    $('win').classList.remove('show');
+    level = r.savedLevel; game = r.savedGame;
+    newLevel();
+  }
+
+  // ---- pause ----
+  let paused = false, pausedAt = 0, fromWelcome = false;
+  function stopTimers() { if (!paused) { paused = true; pausedAt = Date.now(); } }
+  function startTimers() {
+    if (!paused) return;
+    const gap = Date.now() - pausedAt;
+    levelStart += gap; lastMove += gap; paused = false;
+  }
+  function pauseGame() {
+    if (race || won || !tubes || $('welcome').classList.contains('show') || $('pause').classList.contains('show')) return;
+    stopTimers(); clearFlights(); selected = null; render(); saveGame();
+    $('pause').classList.add('show');
+  }
+  $('pauseBtn').onclick = pauseGame;
+  $('resume').onclick = () => { $('pause').classList.remove('show'); startTimers(); };
+  $('pRestart').onclick = () => { $('pause').classList.remove('show'); paused = false; $('restart').onclick(); };
+  $('pHome').onclick = () => { $('pause').classList.remove('show'); showWelcome(); };
+
+  // ---- welcome screen ----
+  function showWelcome() {
+    if (race) leaveRace();
+    stopTimers(); saveGame();
+    $('win').classList.remove('show');
+    $('welcome').classList.add('show');
+  }
+  function hideWelcome() { $('welcome').classList.remove('show'); }
+  function info(...kids) { const c = $('infoCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); $('infoPanel').classList.add('show'); }
+  const closeInfo = () => $('infoPanel').classList.remove('show');
+  const backBtn = () => el('button', { cls: 'ghost', text: '← Back', onclick: closeInfo });
+
+  $('wPlay').onclick = () => {
+    const sv = store.get('beadsort-save', null);
+    const where = sv && sv.tubes ? (sv.seedPlay ? `seed ${sv.seed}` : `level ${sv.level}` + (gamesIn(sv.level) > 1 ? `, game ${sv.game} of ${gamesIn(sv.level)}` : '')) + ` · ${sv.moves || 0} moves`
+      : `level ${store.get('beadsort-level', 1)}`;
+    info(
+      el('h2', { text: '▶ Play' }),
+      el('button', { text: '▶ Continue', onclick: () => {
+        closeInfo(); hideWelcome();
+        if (won && !sv) { paused = false; $('next').onclick(); }                                   // finished: go to the next game
+        else if (sv && sv.tubes && tubes && curSeed === sv.seed && moves === (sv.moves || 0)) startTimers(); // same game: clocks carry on
+        else {
+          paused = false;
+          if (!(sv && sv.tubes && loadGame(sv))) { seedPlay = false; level = store.get('beadsort-level', 1); game = store.get('beadsort-game', 1); newLevel(); }
+        }
+      } }),
+      el('p', { cls: 'note', text: 'Carry on with ' + where }),
+      el('button', { cls: 'alt', text: '✨ New game', onclick: () => info(
+        el('h2', { text: 'Start over?' }),
+        el('p', { cls: 'note', text: 'You go back to level 1. Your high scores and stars stay safe.' }),
+        el('button', { text: 'Yes, new game', onclick: () => { closeInfo(); hideWelcome(); seedPlay = false; level = 1; game = 1; paused = false; newLevel(); } }),
+        backBtn()) }),
+      el('button', { cls: 'alt', text: '🔢 Play a level seed', onclick: openSeed }),
+      backBtn()
+    );
+  };
+
+  $('wScores').onclick = () => {
+    const lvls = Object.keys(records).map(Number).filter(Boolean).sort((a, b) => a - b);
+    const list = el('div', { cls: 'list' });
+    if (!lvls.length) list.appendChild(el('p', { cls: 'note', text: 'No high scores yet. Finish a level to get one!' }));
+    lvls.forEach(lv => {
+      const r = records[lv], box = el('div', { cls: 'rec' });
+      const replay = (r.stars && r.stars.seed) || (r.time && r.time.seed) || (r.moves && r.moves.seed);
+      if (replay) box.appendChild(el('button', { cls: 'small', text: '▶ ' + replay, onclick: () => playSeed(replay) }));
+      box.appendChild(el('b', { text: 'Level ' + lv }));
+      const line = (label, val, rec) => {
+        const row = el('div', {});
+        row.appendChild(el('span', { cls: label ? '' : 'rstars', text: (label ? label + ' ' : '') + val }));
+        row.appendChild(el('span', { cls: 'when', text: '  · ' + rec.d }));
+        box.appendChild(row);
+      };
+      if (r.stars) line('', '★'.repeat(r.stars.v) + '☆'.repeat(Math.max(0, 6 - r.stars.v)) + ` ${r.stars.v}/6`, r.stars);
+      if (r.moves) line('👣', r.moves.v + ' moves', r.moves);
+      if (r.time) line('⏱', fmt(r.time.v), r.time);
+      list.appendChild(box);
+    });
+    info(el('h2', { text: '🏆 High scores' }),
+      el('p', { cls: 'note', text: 'Your best for each level: most stars (moves + time), fewest moves and fastest time. Tap ▶ to play your best game again.' }),
+      list, backBtn());
+  };
+
+  function playSeed(text) {
+    const p = parseSeed(text);
+    if (!p) return false;
+    closeInfo(); hideWelcome(); $('settings').classList.remove('show');
+    if (race) leaveRace();
+    seedPlay = true; level = p.level; curSeed = p.code; paused = false;
+    newLevel(true);
+    showBanner('Seed ' + p.code);
+    return true;
+  }
+  function openSeed() {
+    const box = el('input', { type: 'text', cls: 'seedIn', maxLength: 10, placeholder: '04-3FA9C2', autocapitalize: 'characters', autocomplete: 'off', spellcheck: false });
+    const err = el('p', { cls: 'note err', text: '' });
+    info(el('h2', { text: '🔢 Play a level seed' }),
+      el('p', { cls: 'note', text: 'Every game has a seed code, shown under the timers. Type one in to play that exact level, or share yours so a friend can try the same beads.' }),
+      box, err,
+      el('button', { text: '▶ Play this seed', style: 'margin-top:10px', onclick: () => { if (!playSeed(box.value)) err.textContent = 'That code doesn’t look right. It looks like 04-3FA9C2.'; } }),
+      el('button', { cls: 'ghost', text: '← Back', onclick: () => $('wPlay').onclick() }));
+  }
+
+  $('wParams').onclick = () => { fromWelcome = true; $('gearBtn').onclick(); };
+
+  $('wHow').onclick = () => {
+    const ul = el('ul', {});
+    ['Tap a tube to pick up its top beads, then tap another tube to drop them in.',
+     'Beads can only land on the same colour, or in an empty tube.',
+     'Fill every tube with just one colour to win!',
+     'Stars: up to 3 for few moves (beat the Goal) and up to 3 for a quick time.',
+     'Move fast (under 2 seconds) 5 times and the screen catches fire 🔥. Move slowly (over 4 seconds) 5 times and it freezes ❄️.',
+     '↶ Undo takes back a move. ⏪ Oops jumps back to your last good move. 💡 Hint shows a good move. ＋ Tube adds an empty tube.',
+     'From level 4 the tubes hold 5 beads, and from level 8 they hold 6.',
+     '⏸ Pause stops the clocks and hides the beads. Switching apps pauses too.',
+     '👥 Race a friend on their own phone with the same beads.']
+      .forEach(t => ul.appendChild(el('li', { text: t })));
+    info(el('h2', { text: '❓ How to play' }), ul, backBtn());
+  };
+
+  $('wCredits').onclick = () => info(
+    el('h2', { text: '✨ Credits' }),
+    el('div', { cls: 'logo', style: 'margin:6px 0 14px' }, [0, 1, 2, 3].map(i => { const b = el('i', {}); b.style.background = COLORS[i][0]; return b; })),
+    el('p', { style: 'text-align:center;font-size:19px;font-weight:800;margin:6px 0', text: 'Made by Zachery Funch and Claude' }),
+    el('p', { cls: 'note', text: 'November 2026' }),
+    el('p', { cls: 'note', text: 'Colour-blind symbols: ColorSym. Every sound and every note of music is made live in your phone.' }),
+    backBtn());
+
+  // ---- save file on the phone ----
+  const allSaved = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('beadsort-')) o[k] = localStorage.getItem(k); } } catch {} return o; };
+  $('saveFile').onclick = async () => {
+    saveGame();
+    const data = JSON.stringify({ app: 'bead-sort', v: 1, savedAt: new Date().toISOString(), storage: allSaved() });
+    const name = 'bead-sort-save-' + new Date().toISOString().slice(0, 10) + '.json';
+    const msg = $('saveMsg');
+    let dl = null;
+    try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch { dl = null; }
+    if (dl) {
+      try { await dl.save({ filename: name, data }); msg.textContent = '✅ Saved ' + name; return; }
+      catch (e) { if (e && e.code === 'declined') { msg.textContent = 'Not saved.'; return; } }
+    }
+    try { await navigator.clipboard.writeText(data); msg.textContent = 'Saving files isn’t possible here, so the save was copied instead. Paste it into a note to keep it.'; }
+    catch { msg.textContent = 'Saving files isn’t possible here.'; }
+  };
+  $('loadFile').onclick = () => $('loadInput').click();
+  $('loadInput').onchange = async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || d.app !== 'bead-sort' || typeof d.storage !== 'object') throw 0;
+      loadingFile = true;
+      try { localStorage.removeItem('beadsort-save'); } catch {}
+      Object.entries(d.storage).forEach(([k, v]) => { if (k.startsWith('beadsort-') && typeof v === 'string') localStorage.setItem(k, v); });
+      $('saveMsg').textContent = '✅ Loaded! Restarting the game…';
+      setTimeout(() => location.reload(), 700);
+    } catch { $('saveMsg').textContent = 'That file isn’t a Bead Sort save.'; }
+    e.target.value = '';
+  };
+
+  // ---- menu buttons: bounce and sing (in the chosen bead sound), then open ----
+  document.querySelectorAll('.wbox .rb').forEach(btn => {
+    const open = btn.onclick;
+    btn.onclick = e => {
+      unlock();
+      btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap');
+      setTimeout(() => btn.classList.remove('tap'), 520);
+      setTimeout(() => playBead(+btn.dataset.bead, btn.id === 'wPlay' ? 2 : 0), 20);
+      setTimeout(() => open && open(e), 260);
+    };
+  });
+
+  // ---- start up: get the saved game ready behind the welcome screen ----
+  const saved = store.get('beadsort-save', null);
+  if (!(saved && saved.tubes && loadGame(saved))) { seedPlay = false; newLevel(); }
+  showWelcome();
 })();
 </script>
 </body>
