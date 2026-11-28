@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bead Sort">
 <meta name="theme-color" content="#1d1b3a">
-<title>Bead Sort backup 2026-11-28</title>
+<title>Bead Sort backup 2026-11-28 21:06</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231d1b3a'/%3E%3Crect x='60' y='30' width='60' height='125' rx='30' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='6'/%3E%3Ccircle cx='90' cy='127' r='22' fill='%23ff5d73'/%3E%3Ccircle cx='90' cy='83' r='22' fill='%23ffc93c'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -234,6 +234,39 @@
   .hbtns { gap: 6px; } button.icon { width: 38px; height: 38px; font-size: 19px; }
   .level { white-space: nowrap; font-size: 16px; padding: 6px 11px; }
   .pills { gap: 6px; }
+  .card { position: relative; }
+  .card button.xbtn { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; min-width: 0; padding: 0; margin: 0;
+    border-radius: 50%; background: #ff3b30; color: #fff; font-size: 17px; font-weight: 900; line-height: 36px; border: none;
+    box-shadow: 0 3px 0 #b3241b, 0 5px 10px rgba(0,0,0,.25); z-index: 2; }
+  .card button.xbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b3241b; }
+  .copyBtn { font: inherit; font-size: 12px; font-weight: 800; min-width: 0; padding: 2px 9px; border-radius: 999px; border-width: 1px; margin-left: 4px; vertical-align: 1px; }
+  /* ---- power-ups ---- */
+  .bead { position: relative; }
+  .bead.special { isolation: isolate; }
+  .bead.special::after { position: absolute; right: -7px; top: -7px; width: calc(var(--bead) * .5); height: calc(var(--bead) * .5); border-radius: 50%;
+    background: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(var(--bead) * .32); line-height: 1;
+    box-shadow: 0 1px 4px rgba(0,0,0,.45); z-index: 2; }
+  .bead.locked { filter: saturate(.55) brightness(.8); }
+  .bead.locked::after { content: "🔒"; top: auto; bottom: -7px; }
+  .bead.locked::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px dashed rgba(40,40,50,.75); }
+  /* glowing rings around the helper beads (the middle stays see-through so the colour shows) */
+  .bead.rainbow::before, .bead.smoke::before, .bead.star::before { content: ""; position: absolute; inset: -6px; border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%); mask: radial-gradient(circle, transparent 60%, #000 62%); }
+  .bead.rainbow::before { background: conic-gradient(#f03535, #fcd02a, #1f9d55, #3478e6, #8f3ce6, #f03535); animation: spin 1.6s linear infinite; }
+  .bead.rainbow::after { content: "🌈"; }
+  .bead.smoke::before { background: conic-gradient(#fff, #9aa0ad, #fff, #9aa0ad, #fff); animation: spin 3s linear infinite; }
+  .bead.smoke::after { content: "💨"; }
+  .bead.star::before { background: conic-gradient(#fff6c2, #ffc400, #fff6c2, #ffc400, #fff6c2); animation: spin 1.2s linear infinite; }
+  .bead.star { box-shadow: inset -4px -5px 8px rgba(0,0,0,.28), inset 4px 4px 7px rgba(255,255,255,.55), 0 0 14px 4px rgba(255,205,40,.75); }
+  .bead.star::after { content: "⭐"; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tube.gate { border-color: var(--g); border-style: solid; box-shadow: inset 0 -40px 40px -30px var(--g); }
+  .tube.gate::before { background: var(--g); }
+  .tube.gate::after { content: "🎯"; position: absolute; top: calc(var(--bead) * -.62 - 4px); left: 50%; transform: translateX(-50%);
+    width: calc(var(--bead) * .52); height: calc(var(--bead) * .52); border-radius: 50%; background: var(--g); border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; font-size: calc(var(--bead) * .3); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .tube.gate.selected::after { display: none; }
+  body.starry #sky { filter: brightness(.55) saturate(1.3); }
 </style>
 </head>
 <body>
@@ -428,6 +461,7 @@
       for (let i = 0; i < n; i++) t.push(beads.slice(i * CAP, i * CAP + CAP));
       for (let i = 0; i < empties; i++) t.push([]);
       if (t.some(x => x.length === CAP && x.every(b => b === x[0]))) continue; // no tube starts finished
+      addSpecials(t, lv, n, empties, rng(sd * 131 + attempt * 7));
       let par = solveLen(t, null);
       if (par < 0) { if (attempt === 200) empties = 2; continue; }
       // try a few different search orders and keep the shortest solution as the goal
@@ -435,29 +469,71 @@
       return { tubes: t, par };
     }
     // should never happen, but stay safe
-    const t = []; for (let c = 0; c < n; c++) t.push(Array(CAP).fill(c)); t.push([], []); return { tubes: t, par: 1 };
+    gates = []; const t = []; for (let c = 0; c < n; c++) t.push(Array(CAP).fill(c)); t.push([], []); return { tubes: t, par: 1 };
+  }
+  // Power-ups arrive gently: helpers from level 2, colour tubes from 3, locks from 4.
+  function addSpecials(t, lv, n, empties, r) {
+    gates = t.map(() => -1);
+    const spot = ok => { for (let tries = 0; tries < 50; tries++) { const ti = Math.floor(r() * n), p = Math.floor(r() * t[ti].length); if (ok(t[ti][p], p, t[ti])) return [ti, p]; } return null; };
+    if (lv >= 3 && empties >= 2 && r() < .6) gates[n + Math.floor(r() * empties)] = Math.floor(r() * n);
+    const locks = lv >= 4 && r() < .7 ? Math.min(3, 1 + Math.floor((lv - 4) / 4)) : 0;
+    for (let x = 0; x < locks; x++) { const s = spot((b, p, tt) => kind(b) === 0 && p < tt.length - 1); if (s) t[s[0]][s[1]] += 16 * K_LOCK; }
+    const helpers = lv >= 6 ? 2 : lv >= 2 ? 1 : 0;
+    for (let x = 0; x < helpers; x++) {
+      const k = [K_RAINBOW, K_SMOKE, K_STAR][Math.floor(r() * 3)];
+      const s = spot(b => kind(b) === 0); if (s) t[s[0]][s[1]] += 16 * k;
+    }
   }
 
+  // ---- special beads ----
+  // A bead is its colour (0-15) plus 16 × its kind:
+  //   🔒 locked: can't move until it sits in a group of 3 of its colour
+  //   🌈 rainbow / 💨 smoke / ⭐ star: helpers that go off when you move them
+  const K_LOCK = 1, K_RAINBOW = 2, K_SMOKE = 3, K_STAR = 4;
+  const col = b => b & 15, kind = b => b >> 4;
+  const COLOR_NAMES = ['red', 'yellow', 'blue', 'orange', 'green', 'purple', 'pink', 'white', 'brown', 'grey', 'black'];
+  // 🎯 colour tubes: gates[i] = the only colour tube i takes, and it must end up full of it (-1 = any)
+  let gates = [], startGates = [];
+  const gateOf = i => (gates[i] === undefined ? -1 : gates[i]);
+
   // ---- rules ----
-  function topRun(t) { if (!t.length) return 0; const c = t[t.length - 1]; let k = 0; for (let i = t.length - 1; i >= 0 && t[i] === c; i--) k++; return k; }
-  function canMove(a, b) {
-    if (a === b || !a.length || b.length >= CAP) return false;
-    return !b.length || b[b.length - 1] === a[a.length - 1];
+  function topRun(t) {
+    if (!t.length) return 0;
+    const c = col(t[t.length - 1]); let k = 0;
+    for (let i = t.length - 1; i >= 0 && col(t[i]) === c && kind(t[i]) !== K_LOCK; i--) k++;
+    return k;
+  }
+  function canMove(a, b, j) {
+    if (a === b || !a.length || b.length >= CAP || !topRun(a)) return false;
+    const c = col(a[a.length - 1]);
+    if (j !== undefined && gateOf(j) >= 0 && gateOf(j) !== c) return false;
+    return !b.length || col(b[b.length - 1]) === c;
+  }
+  // 3 or more of a colour touching: any locks among them break
+  function unlockRuns(t) {
+    let broke = 0;
+    for (let i = 0; i < t.length;) {
+      let j = i; while (j < t.length && col(t[j]) === col(t[i])) j++;
+      if (j - i >= 3) for (let x = i; x < j; x++) if (kind(t[x]) === K_LOCK) { t[x] = col(t[x]); broke++; }
+      i = j;
+    }
+    return broke;
   }
   function doMove(ts, i, j) {
     const a = ts[i], b = ts[j];
     const k = Math.min(topRun(a), CAP - b.length);
     for (let x = 0; x < k; x++) b.push(a.pop());
+    unlockRuns(b);
     return k;
   }
-  const isDone = t => t.length === CAP && t.every(b => b === t[0]);
-  const isWin = ts => ts.every(t => t.length === 0 || isDone(t));
+  const isDone = t => t.length === CAP && t.every(b => col(b) === col(t[0]));
+  const isWin = ts => ts.every((t, i) => gateOf(i) >= 0 ? isDone(t) && col(t[0]) === gateOf(i) : t.length === 0 || isDone(t));
 
   // Search to make sure every level can actually be solved.
   // Returns the number of moves in a solution it finds, or -1 if none found.
   // Smart move ordering (finish tubes first, stack on same colour) keeps solutions short.
   function solveLen(init, r, budget = 60000) {
-    const key = ts => ts.map(t => t.join(',')).sort().join('|');
+    const key = ts => ts.map((t, i) => (gateOf(i) >= 0 ? 'g' + gateOf(i) + ':' : '') + t.join(',')).sort().join('|');
     const seen = new Set();
     const stack = [{ ts: init.map(t => t.slice()), d: 0, f: null, up: null, mv: null }];
     solveLen.first = null; solveLen.path = null;
@@ -476,8 +552,8 @@
         if (!ts[i].length || isDone(ts[i])) continue;
         let triedEmpty = false;
         for (let j = 0; j < ts.length; j++) {
-          if (!canMove(ts[i], ts[j])) continue;
-          if (!ts[j].length) {
+          if (!canMove(ts[i], ts[j], j)) continue;
+          if (!ts[j].length && gateOf(j) < 0) {
             if (triedEmpty || topRun(ts[i]) === ts[i].length) continue; // pointless move
             triedEmpty = true;
           }
@@ -501,7 +577,7 @@
   // Every plan found is remembered along its whole route, so following a hint
   // always stays "on track" for Oops.
   const bestCache = new Map();
-  const posKey = ts => seedNum + '#' + ts.map(t => t.join(',')).join('|');
+  const posKey = ts => seedNum + '#' + gates.join(',') + '#' + ts.map(t => t.join(',')).join('|');
   function remember(ts, path) {
     const w = ts.map(t => t.slice());
     for (let s = 0; s < path.length; s++) {
@@ -543,7 +619,7 @@
   // for each colour, the tallest clean stack of it sitting at the bottom of a tube.
   function rawProgress(ts) {
     const n = colorsFor(level), bestRun = Array(COLORS.length).fill(0);
-    ts.forEach(t => { if (!t.length) return; let k = 0; while (k < t.length && t[k] === t[0]) k++; if (k === t.length) bestRun[t[0]] = Math.max(bestRun[t[0]], k); });
+    ts.forEach(t => { if (!t.length) return; let k = 0; while (k < t.length && col(t[k]) === col(t[0])) k++; if (k === t.length) bestRun[col(t[0])] = Math.max(bestRun[col(t[0])], k); });
     return bestRun.reduce((a, b) => a + b, 0) / (n * CAP);
   }
 
@@ -581,12 +657,14 @@
     board.innerHTML = '';
     tubes.forEach((t, i) => {
       const el = document.createElement('div');
-      el.className = 'tube' + (i === selected ? ' selected' : '') + (isDone(t) ? ' done' : '')
+      el.className = 'tube' + (i === selected ? ' selected' : '') + (isDone(t) ? ' done' : '') + (gateOf(i) >= 0 ? ' gate' : '')
         + (hintMove && hintMove[0] === i ? ' hintFrom' : '') + (hintMove && hintMove[1] === i ? ' hintTo' : '');
+      if (gateOf(i) >= 0) el.style.setProperty('--g', COLORS[gateOf(i)][0]);
       const run = i === selected ? topRun(t) : 0;
-      t.forEach((c, idx) => {
+      t.forEach((raw, idx) => {
+        const c = col(raw), kd = kind(raw);
         const b = document.createElement('div');
-        b.className = 'bead';
+        b.className = 'bead' + (kd ? ' special ' + ['', 'locked', 'rainbow', 'smoke', 'star'][kd] : '');
         b.style.background = `radial-gradient(circle at 35% 30%, #fff8 0, ${COLORS[c][0]} 45%)`;
         b.style.backgroundColor = COLORS[c][0];
         b.innerHTML = beadFace(c);
@@ -611,7 +689,7 @@
     $('hintBtn').disabled = !!race;
     $('extra').disabled = extraUsed || !!race; // no extra tube in a race
     if (race) sendProgress();
-    showSeed();
+    if (!$('copySeed') || $('copySeed').textContent === '🖱️ Copy' || !$('seedCode') || $('seedCode').textContent !== curSeed) showSeed();
     saveGame();
   }
   function say(text) { const h = $('hint'); h.textContent = text; h.classList.toggle('say', !!text); }
@@ -760,6 +838,11 @@
     extra()    { const t = now(); note(300, t, .15, { slideTo: 900, vol: .12 }); note(hz(84), t + .12, .25, { type: 'triangle', vol: .1 }); },
     win()      { const t = now(); [[72, 0], [76, .12], [79, .24], [84, .36], [79, .54], [84, .66]].forEach(([m, d]) => { note(hz(m), t + d, .35, { type: 'square', vol: .06, cutoff: 3000 }); note(hz(m - 12), t + d, .35, { type: 'triangle', vol: .1 }); });
                  note(hz(88), t + .8, 1, { type: 'triangle', vol: .12 }); noise(t + .8, .6, { vol: .05, freq: 7000 }); },
+    unlock()   { const t = now(); for (let i = 0; i < 6; i++) noise(t + i * .025, .05, { vol: .14, type: 'bandpass', freq: 2500 + i * 600 }); note(hz(88), t + .12, .5, { type: 'triangle', vol: .1 }); note(hz(95), t + .2, .6, { type: 'triangle', vol: .08 }); },
+    rainbow()  { const t = now(); [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96].forEach((m, i) => note(hz(m), t + i * .045, .5, { type: 'triangle', vol: .08 })); noise(t, .8, { vol: .04, freq: 6000 }); },
+    smoke()    { const t = now(); noise(t, 1.2, { vol: .3, type: 'lowpass', freq: 300, sweepTo: 2500 }); note(220, t, 1, { vol: .05, slideTo: 440 }); },
+    star()     { const t = now(); [84, 88, 91, 96, 100, 103].forEach((m, i) => note(hz(m), t + i * .06, .6, { vol: .07, send: .4 })); },
+    zap()      { const t = now(); note(1800, t, .18, { type: 'square', vol: .04, slideTo: 200, cutoff: 4000 }); note(hz(96), t + .15, .25, { vol: .08 }); },
     fire()     { const t = now(); noise(t, 1.1, { vol: .35, type: 'bandpass', freq: 200, sweepTo: 3000 }); note(70, t, .9, { type: 'sawtooth', vol: .12, slideTo: 40, cutoff: 400 }); },
     freeze()   { const t = now(); for (let i = 0; i < 14; i++) noise(t + i * .05 + Math.random() * .03, .04, { vol: .12, freq: 5000 + Math.random() * 4000 });
                  [88, 91, 95, 100].forEach((m, i) => note(hz(m), t + .3 + i * .15, 1.2, { vol: .06, send: .6 })); },
@@ -774,11 +857,19 @@
   const TONES = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11] };
   let nextT = 0, step = 0, bar = 0, walk = 2;
   function playStep(t) {
-    const mood = mode === 'fire' ? 'fire' : mode === 'frozen' ? 'frozen' : 'calm';
-    const song = SONGS[mood];
+    const mood = starLeft > 0 ? 'electro' : mode === 'fire' ? 'fire' : mode === 'frozen' ? 'frozen' : 'calm';
+    const song = SONGS[mood === 'electro' ? 'fire' : mood];
     const [root, kind] = song.chords[bar % song.chords.length];
     const chord = TONES[kind].map(x => root + x);
     const M = { bus: musicBus };
+    if (mood === 'electro') {
+      if (step % 4 === 0) note(160, t, .16, { ...M, vol: .38, slideTo: 45 });                                  // kick
+      if (step % 8 === 4) noise(t, .1, { bus: musicBus, vol: .16, type: 'bandpass', freq: 1500 });           // clap
+      noise(t, .03, { bus: musicBus, vol: step % 2 ? .07 : .03, freq: 9000 });                                 // hats
+      if (step % 4 === 2) note(hz(root + 12), t, .16, { ...M, type: 'sawtooth', vol: .12, cutoff: 900 + (bar % 4) * 600 }); // off-beat bass
+      note(hz(chord[step % chord.length] + 24 + (step % 8 > 3 ? 12 : 0)), t, .07, { ...M, type: 'square', vol: .03, cutoff: 3500 }); // fast arps
+      return;
+    }
     if (musicStyle === 'silly' && mood !== 'frozen') {
       // 🎪 Circus: oom-pah tuba, chord stabs and a kazoo tune (faster when on fire)
       if (step % 8 === 0) note(hz(root - 12), t, .3, { ...M, type: 'triangle', vol: .3 });
@@ -811,6 +902,7 @@
     }
   }
   function currentBpm() {
+    if (starLeft > 0) return 140;
     if (mode === 'fire') return SONGS.fire.bpm;
     if (mode === 'frozen') return SONGS.frozen.bpm;
     return (musicStyle === 'silly' ? 118 : musicStyle === 'chip' ? 108 : SONGS.calm.bpm) + heat * 24; // speeds up as it gets hotter, slows as it cools
@@ -886,12 +978,14 @@
   function tap(i, el) {
     if (won || (race && !race.running)) return;
     say(''); hintMove = null;
+    if (starLeft > 0) { teleport(i, el); return; } // ⭐ star power: tap = send the top bead to the bottom
     if (selected === null) {
       if (!tubes[i].length) return;
+      if (!topRun(tubes[i])) { lockedNope(el); return; }
       selected = i; sfx.pick(); render(); return;
     }
     if (selected === i) { selected = null; sfx.unpick(); render(); return; }
-    if (canMove(tubes[selected], tubes[i])) {
+    if (canMove(tubes[selected], tubes[i], i)) {
       const from = selected;
       const k = Math.min(topRun(tubes[from]), CAP - tubes[i].length);
       // where are the moving beads on screen right now? (a bead still in the air
@@ -907,14 +1001,22 @@
       const srcRim = $('board').children[from].getBoundingClientRect().top;
       const dLen0 = tubes[i].length;
       history.push(tubes.map(t => t.slice()));
+      const locksBefore = countLocks(tubes[i]);
       doMove(tubes, from, i);
+      if (countLocks(tubes[i]) < locksBefore) unlockPending[i] = true;
+      fxPending[i] = k; // helpers among these beads go off when they land
       selected = null; moves++;
       moveTimed();
       for (let m = 0; m < k; m++) flying.set(i + ':' + (dLen0 + m), null); // reserve so render hides them
       render();
       flyBeads(srcRects, srcRim, i, dLen0, k);
+    } else if (gateOf(i) >= 0 && tubes[selected].length && col(tubes[selected][tubes[selected].length - 1]) !== gateOf(i) && tubes[i].length < CAP) {
+      el.classList.add('shake'); sfx.nope();
+      say('🎯 This tube only takes ' + COLOR_NAMES[gateOf(i)] + ' beads');
+      setTimeout(() => el.classList.remove('shake'), 300);
     } else if (tubes[i].length) {
       // tapped a different tube that can't take beads: switch selection to it
+      if (!topRun(tubes[i])) { lockedNope(el); return; }
       selected = i; sfx.pick(); render();
     } else {
       el.classList.add('shake'); sfx.nope();
@@ -964,8 +1066,89 @@
 
   function landed(t) {
     const stillComing = [...flying.keys()].some(k => k.startsWith(t + ':'));
-    if (!stillComing && isDone(tubes[t])) sfx.complete(tubes[t][0]);
-    if (!flying.size && isWin(tubes) && !won) { won = true; setTimeout(win, 250); }
+    if (!stillComing && unlockPending[t]) { delete unlockPending[t]; sfx.unlock(); burstTube(t, '#ffe27a'); }
+    if (!stillComing && fxPending[t]) {
+      const k = fxPending[t]; delete fxPending[t];
+      const tt = tubes[t];
+      for (let x = tt.length - 1; x >= Math.max(0, tt.length - k); x--) if (kind(tt[x]) >= K_RAINBOW) { triggerHelper(t, x); return; }
+    }
+    if (!stillComing && isDone(tubes[t])) sfx.complete(col(tubes[t][0]));
+    checkWin();
+  }
+  function checkWin() { if (!flying.size && isWin(tubes) && !won) { won = true; setTimeout(win, 250); } }
+
+  // ---- challenges & helpers in play ----
+  let starLeft = 0, unlockPending = {}, fxPending = {};
+  const countLocks = t => t.filter(b => kind(b) === K_LOCK).length;
+  function lockedNope(el) {
+    el.classList.add('shake'); sfx.nope();
+    say('🔒 Locked! Stack 3 of its colour together to unlock it');
+    setTimeout(() => el.classList.remove('shake'), 300);
+  }
+  // little coloured bursts where beads were
+  function burstAt(r, color, puff = false) {
+    const d = document.createElement('div');
+    Object.assign(d.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '50%',
+      background: puff ? 'radial-gradient(circle, rgba(220,220,230,.95), rgba(160,160,175,0) 70%)' : color, zIndex: 6, pointerEvents: 'none',
+      boxShadow: puff ? 'none' : `0 0 18px 6px ${color}` });
+    document.body.appendChild(d);
+    d.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${puff ? 2.6 : 2}) translateY(${puff ? -20 : 0}px)`, opacity: 0 }],
+      { duration: puff ? 900 : 600, easing: 'ease-out' }).onfinish = () => d.remove();
+  }
+  function burstTube(t, color) { const e = $('board').children[t]; if (e) [...e.children].forEach(b => burstAt(b.getBoundingClientRect(), color)); }
+  function beadRects(c) {
+    const out = [];
+    [...$('board').children].forEach((te, ti) => [...te.children].forEach((be, bi) => { if (tubes[ti] && col(tubes[ti][bi]) === c) out.push(be.getBoundingClientRect()); }));
+    return out;
+  }
+  function triggerHelper(t, x) {
+    const raw = tubes[t][x], c = col(raw), k = kind(raw);
+    history.push(tubes.map(tt => tt.slice()));
+    if (k === K_RAINBOW) {
+      // 🌈 every bead of this colour vanishes
+      beadRects(c).forEach((r, n) => setTimeout(() => burstAt(r, COLORS[c][0]), n * 40));
+      tubes = tubes.map(tt => tt.filter(b => col(b) !== c));
+      gates = gates.map(g => g === c ? -1 : g);
+      sfx.rainbow(); showBanner('🌈 Rainbow!', '#fff');
+      say('🌈 All the ' + COLOR_NAMES[c] + ' beads are gone!');
+    } else if (k === K_SMOKE) {
+      // 💨 every bead of this colour floats into a fresh tube (or its own 🎯 tube if that's empty)
+      beadRects(c).forEach(r => burstAt(r, '#ccc', true));
+      const all = []; tubes = tubes.map(tt => tt.filter(b => (col(b) === c ? (all.push(c), false) : true)));
+      const g = gates.findIndex(gg => gg === c);
+      if (g >= 0 && !tubes[g].length) tubes[g] = all; else { gates = gates.map(gg => gg === c ? -1 : gg); tubes.push(all); }
+      sfx.smoke(); showBanner('💨 Smoke!', '#e8e8f0');
+      say('💨 All the ' + COLOR_NAMES[c] + ' beads floated into one tube!');
+    } else if (k === K_STAR) {
+      // ⭐ the next 5 taps send a tube's top bead to the bottom
+      tubes[t][x] = c;
+      starLeft = 5; startStar();
+    }
+    clearFlights(); selected = null; layout(); render(); checkWin();
+  }
+  function startStar() {
+    document.body.classList.add('starry');
+    showBanner('⭐ Star power!', '#ffe27a'); sfx.star();
+    say('⭐ Tap a tube to send its top bead to the bottom (5 left)');
+    startFx();
+  }
+  function endStar() { starLeft = 0; document.body.classList.remove('starry'); }
+  function teleport(i, el) {
+    const t = tubes[i];
+    if (t.length < 2 || flying.size) { el.classList.add('shake'); sfx.nope(); setTimeout(() => el.classList.remove('shake'), 300); return; }
+    const topRect = el.children[t.length - 1].getBoundingClientRect();
+    history.push(tubes.map(tt => tt.slice()));
+    t.unshift(t.pop());
+    if (unlockRuns(t)) sfx.unlock();
+    moves++; moveTimed(); starLeft--;
+    selected = null; render();
+    burstAt(topRect, '#ffe27a');
+    const bottom = $('board').children[i].children[0];
+    if (bottom) { bottom.classList.add('pop'); burstAt(bottom.getBoundingClientRect(), '#ffe27a'); }
+    sfx.zap();
+    if (starLeft > 0) say(`⭐ Tap a tube to send its top bead to the bottom (${starLeft} left)`);
+    else { endStar(); say('⭐ Star power used up!'); }
+    checkWin();
   }
 
   const starSpans = s => [0, 1, 2].map(i => `<span class="${i < s ? 'on' : ''}" style="animation-delay:${.15 + i * .2}s">★</span>`).join('');
@@ -981,7 +1164,7 @@
       if (ts > (bestT[k] || 0)) { bestT[k] = ts; store.set('beadsort-tstars', bestT); }
     }
     const news = updateRecords(level, s + ts, moves, ms, curSeed);
-    store.set('beadsort-save', null); // finished: nothing to continue
+    store.set(slotKey(seedPlay), null); // finished: nothing to continue in this slot
     $('winStars').innerHTML = starSpans(s);
     $('winTStars').innerHTML = starSpans(ts);
     $('winTStars').parentElement.style.display = '';
@@ -1007,7 +1190,8 @@
 
   function setPuzzle(g) {
     tubes = g.tubes; par = g.par;
-    start = tubes.map(t => t.slice());
+    start = tubes.map(t => t.slice()); startGates = gates.slice();
+    endStar(); unlockPending = {}; fxPending = {};
     clearFlights(); won = false; resetHeat(); resetClock();
     history = []; selected = null; extraUsed = false; helpUsed = false; moves = 0; hintMove = null; say('');
     bestCache.clear();
@@ -1024,18 +1208,23 @@
     setPuzzle(generate(level, seedNum));
   }
   function showSeed() {
-    $('seedline').innerHTML = race ? '' : `Seed <b id="seedCode">${curSeed}</b>${seedPlay ? ' · seed game' : ''}`;
-    const b = $('seedCode');
-    if (b) b.onclick = () => { try { navigator.clipboard.writeText(curSeed).then(() => say('Seed copied: ' + curSeed), () => {}); } catch {} };
+    $('seedline').innerHTML = race ? '' : `Seed <b id="seedCode">${curSeed}</b> <button class="copyBtn" id="copySeed">🖱️ Copy</button>${seedPlay ? ' · seed game' : ''}`;
+    const copy = () => {
+      const btn = $('copySeed');
+      const done = ok => { if (btn) btn.textContent = ok ? '✅ Copied!' : '✖ Can’t copy'; setTimeout(() => { const b2 = $('copySeed'); if (b2) b2.textContent = '🖱️ Copy'; }, 1600); };
+      try { navigator.clipboard.writeText(curSeed).then(() => done(true), () => done(false)); } catch { done(false); }
+    };
+    if ($('seedCode')) { $('seedCode').onclick = copy; $('copySeed').onclick = copy; }
   }
 
   // ---- saving: after every move, in this browser ----
   let loadingFile = false; // while a save file is being loaded, don't save over it
+  const slotKey = sp => sp ? 'beadsort-save-seed' : 'beadsort-save'; // my game and a seed game are saved separately
   function saveGame() {
     if (race || !tubes || won || loadingFile) return;
-    store.set('beadsort-save', {
+    store.set(slotKey(seedPlay), {
       v: 1, level, game, seed: curSeed, seedPlay, tubes, start, history: history.slice(-300),
-      moves, extraUsed, helpUsed, elapsed: (paused ? pausedAt : Date.now()) - levelStart, savedAt: Date.now()
+      gates, starLeft, moves, extraUsed, helpUsed, elapsed: (paused ? pausedAt : Date.now()) - levelStart, savedAt: Date.now()
     });
   }
   function loadGame(sv) {
@@ -1046,6 +1235,8 @@
       setPuzzle(generate(level, seedNum));          // same beads, and the move goal
       tubes = sv.tubes; start = sv.start || start; history = sv.history || [];
       moves = sv.moves || 0; extraUsed = !!sv.extraUsed; helpUsed = !!sv.helpUsed;
+      if (Array.isArray(sv.gates)) gates = sv.gates;
+      if (sv.starLeft > 0) { starLeft = sv.starLeft; document.body.classList.add('starry'); startFx(); }
       resetClock(Date.now() - Math.max(0, sv.elapsed || 0)); lastMove = Date.now();
       layout(); render();
       return true;
@@ -1065,7 +1256,7 @@
   };
   $('backMine').onclick = () => {
     $('win').classList.remove('show');
-    seedPlay = false; level = store.get('beadsort-level', 1); game = store.get('beadsort-game', 1); newLevel();
+    continueGame(false);
   };
   $('retry').onclick = () => {
     $('win').classList.remove('show');
@@ -1077,7 +1268,8 @@
   // (In a race the race clock keeps going, so it stays fair.)
   $('restart').onclick = () => {
     if (won || (race && !race.running)) return;
-    clearFlights(); tubes = start.map(t => t.slice()); if (extraUsed) tubes.push([]);
+    clearFlights(); tubes = start.map(t => t.slice()); gates = startGates.slice(); if (extraUsed) tubes.push([]);
+    endStar(); unlockPending = {}; fxPending = {};
     history = []; selected = null; moves = 0; hintMove = null; say('');
     resetHeat(); parts = []; if (!race) resetClock(); // level clock, move clock, hot/cold all back to zero
     sfx.restart(); layout(); render();
@@ -1096,7 +1288,11 @@
     if (race || won) return;
     if (flying.size) { say('Wait for the beads to land…'); return; }
     thinking($('hintBtn'), () => {
-      const b = bestFinish(tubes);
+      let b = bestFinish(tubes);
+      if (b.len < 0 || !b.first) { // try a longer, more patient search before giving up
+        const l = solveLen(tubes, null, 250000);
+        if (l >= 0 && solveLen.first) { b = { len: l, first: solveLen.first }; remember(tubes, solveLen.path); } // stick to this plan on later hints
+      }
       if (b.len < 0 || !b.first) {
         hintMove = null;
         say(canFinish(tubes) ? 'Hmm, tricky! Try ⏪ Oops' : 'Stuck! Tap ⏪ Oops to go back');
@@ -1229,12 +1425,25 @@
     g.clearRect(0, 0, W, H);
     if (mode === 'fire') {
       for (let i = 0; i < 9; i++) parts.push({ k: 'f', x: Math.random() * W, y: H + 10, vx: (Math.random() - .5) * 1.2, vy: -(3 + Math.random() * 5), r: 18 + Math.random() * 30, life: 1 });
-    } else if (mode === 'frozen' && Math.random() < .5) {
+    }
+    if (starLeft > 0 && Math.random() < .12) {
+      parts.push({ k: 'shoot', x: Math.random() * W * 1.2, y: -20, vx: -(7 + Math.random() * 6), vy: 5 + Math.random() * 4, life: 1 });
+    }
+    if (mode === 'fire') {} else if (mode === 'frozen' && Math.random() < .5) {
       parts.push({ k: 's', x: Math.random() * W, y: -10, vx: (Math.random() - .5) * .8, vy: .7 + Math.random() * 1.4, r: 1.5 + Math.random() * 3, life: 1 });
     }
     g.globalCompositeOperation = 'lighter';
     parts = parts.filter(p => {
       p.x += p.vx; p.y += p.vy;
+      if (p.k === 'shoot') {
+        p.life -= .012;
+        const grad = g.createLinearGradient(p.x, p.y, p.x - p.vx * 9, p.y - p.vy * 9);
+        grad.addColorStop(0, `rgba(255,250,210,${p.life})`); grad.addColorStop(1, 'rgba(255,250,210,0)');
+        g.strokeStyle = grad; g.lineWidth = 3; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 9, p.y - p.vy * 9); g.stroke();
+        g.fillStyle = `rgba(255,255,255,${p.life})`; g.beginPath(); g.arc(p.x, p.y, 2.6, 0, 7); g.fill();
+        return p.life > 0 && p.y < H + 40 && p.x > -200;
+      }
       if (p.k === 'f') {
         p.life -= 0.022; p.r *= 0.985;
         if (p.life <= 0) return false;
@@ -1256,7 +1465,7 @@
       frost.addColorStop(1, 'rgba(255,255,255,.85)');
       g.fillStyle = frost; g.fillRect(0, 0, W, H);
     }
-    if (mode || parts.length) requestAnimationFrame(fxStep);
+    if (mode || parts.length || starLeft > 0) requestAnimationFrame(fxStep);
     else { fxOn = false; g.clearRect(0, 0, W, H); }
   }
 
@@ -1289,7 +1498,14 @@
     kids.forEach(k => e.appendChild(k));
     return e;
   }
-  function panel(...kids) { const c = $('raceCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); $('racePanel').classList.add('show'); }
+  // a round red ✖ in the top-right corner of a pop-up
+  function addX(card, onClose) {
+    const x = document.createElement('button');
+    x.className = 'xbtn'; x.setAttribute('aria-label', 'Close'); x.textContent = '✕';
+    x.onclick = e => { e.stopPropagation(); onClose(); };
+    card.appendChild(x);
+  }
+  function panel(...kids) { const c = $('raceCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); addX(c, () => closePanel()); $('racePanel').classList.add('show'); }
   const closePanel = () => $('racePanel').classList.remove('show');
 
   $('raceBtn').onclick = () => race ? showLobby() : showRaceHome();
@@ -1499,34 +1715,42 @@
     $('welcome').classList.add('show');
   }
   function hideWelcome() { $('welcome').classList.remove('show'); }
-  function info(...kids) { const c = $('infoCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); $('infoPanel').classList.add('show'); }
+  function info(...kids) { const c = $('infoCard'); c.innerHTML = ''; kids.forEach(k => c.appendChild(k)); addX(c, () => closeInfo()); $('infoPanel').classList.add('show'); }
   const closeInfo = () => $('infoPanel').classList.remove('show');
   const backBtn = () => el('button', { cls: 'ghost', text: '← Back', onclick: closeInfo });
 
+  // Continue my game (isSeed=false) or the seed game in progress (isSeed=true)
+  function continueGame(isSeed) {
+    const sv = store.get(slotKey(isSeed), null);
+    closeInfo(); hideWelcome();
+    if (sv && sv.tubes && tubes && !won && seedPlay === isSeed && curSeed === sv.seed && moves === (sv.moves || 0)) { startTimers(); return; } // same game: clocks carry on
+    paused = false;
+    if (sv && sv.tubes && loadGame(sv)) return;
+    if (!isSeed && won && !seedPlay) { $('next').onclick(); return; } // finished it: on to the next game
+    seedPlay = false; level = store.get('beadsort-level', 1); game = store.get('beadsort-game', 1); newLevel();
+  }
+  const describe = sv => sv && sv.tubes
+    ? (sv.seedPlay ? `seed ${sv.seed}` : `level ${sv.level}` + (gamesIn(sv.level) > 1 ? `, game ${sv.game} of ${gamesIn(sv.level)}` : '')) + ` · ${sv.moves || 0} moves`
+    : null;
   $('wPlay').onclick = () => {
-    const sv = store.get('beadsort-save', null);
-    const where = sv && sv.tubes ? (sv.seedPlay ? `seed ${sv.seed}` : `level ${sv.level}` + (gamesIn(sv.level) > 1 ? `, game ${sv.game} of ${gamesIn(sv.level)}` : '')) + ` · ${sv.moves || 0} moves`
-      : `level ${store.get('beadsort-level', 1)}`;
-    info(
+    const mine = store.get('beadsort-save', null), seedSv = store.get('beadsort-save-seed', null);
+    const kids = [
       el('h2', { text: '▶ Play' }),
-      el('button', { text: '▶ Continue', onclick: () => {
-        closeInfo(); hideWelcome();
-        if (won && !sv) { paused = false; $('next').onclick(); }                                   // finished: go to the next game
-        else if (sv && sv.tubes && tubes && curSeed === sv.seed && moves === (sv.moves || 0)) startTimers(); // same game: clocks carry on
-        else {
-          paused = false;
-          if (!(sv && sv.tubes && loadGame(sv))) { seedPlay = false; level = store.get('beadsort-level', 1); game = store.get('beadsort-game', 1); newLevel(); }
-        }
-      } }),
-      el('p', { cls: 'note', text: 'Carry on with ' + where }),
+      el('button', { text: '▶ Continue my game', onclick: () => continueGame(false) }),
+      el('p', { cls: 'note', text: 'Carry on with ' + (describe(mine) || `level ${store.get('beadsort-level', 1)}`) })
+    ];
+    if (seedSv && seedSv.tubes) kids.push(
+      el('button', { text: '▶ Continue seed game', onclick: () => continueGame(true) }),
+      el('p', { cls: 'note', text: 'Carry on with ' + describe(seedSv) }));
+    kids.push(
       el('button', { cls: 'alt', text: '✨ New game', onclick: () => info(
         el('h2', { text: 'Start over?' }),
         el('p', { cls: 'note', text: 'You go back to level 1. Your high scores and stars stay safe.' }),
         el('button', { text: 'Yes, new game', onclick: () => { closeInfo(); hideWelcome(); seedPlay = false; level = 1; game = 1; paused = false; newLevel(); } }),
         backBtn()) }),
       el('button', { cls: 'alt', text: '🔢 Play a level seed', onclick: openSeed }),
-      backBtn()
-    );
+      backBtn());
+    info(...kids);
   };
 
   $('wScores').onclick = () => {
@@ -1586,6 +1810,11 @@
      '↶ Undo takes back a move. ⏪ Oops jumps back to your last good move. 💡 Hint shows a good move. ＋ Tube adds an empty tube.',
      'From level 4 the tubes hold 5 beads, and from level 8 they hold 6.',
      '⏸ Pause stops the clocks and hides the beads. Switching apps pauses too.',
+     '🎯 A tube with a coloured target only takes that colour, and must end up full of it.',
+     '🔒 A locked bead can’t move until 3 of its colour touch (itself included). Then the lock breaks!',
+     '🌈 Move a rainbow bead and every bead of its colour disappears.',
+     '💨 Move a smoke bead and every bead of its colour floats into one tube.',
+     '⭐ Move a star bead for star power: your next 5 taps each send a tube’s top bead to the bottom.',
      '👥 Race a friend on their own phone with the same beads.']
       .forEach(t => ul.appendChild(el('li', { text: t })));
     info(el('h2', { text: '❓ How to play' }), ul, backBtn());
@@ -1643,9 +1872,16 @@
     };
   });
 
+  // the pop-ups that are always on the page get their ✖ once
+  addX(document.querySelector('#settings .card'), () => $('closeSettings').onclick());
+  addX(document.querySelector('#pause .card'), () => $('resume').onclick());
+  addX(document.querySelector('#win .card'), () => { if (race) { $('win').classList.remove('show'); showLobby(); } else showWelcome(); });
+
   // ---- start up: get the saved game ready behind the welcome screen ----
-  const saved = store.get('beadsort-save', null);
-  if (!(saved && saved.tubes && loadGame(saved))) { seedPlay = false; newLevel(); }
+  let saved = store.get('beadsort-save', null);
+  if (saved && saved.seedPlay) { store.set('beadsort-save-seed', saved); store.set('beadsort-save', null); saved = null; } // older saves kept both in one place
+  const savedSeed = store.get('beadsort-save-seed', null);
+  if (!(saved && saved.tubes && loadGame(saved)) && !(savedSeed && savedSeed.tubes && loadGame(savedSeed))) { seedPlay = false; newLevel(); }
   showWelcome();
 })();
 </script>
