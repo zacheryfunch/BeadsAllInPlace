@@ -1,9 +1,10 @@
-# Bead Sort
+# Beads All In Place
+### Sorted Where They Belong
 
-A colourful tube-sorting puzzle for iPhone and computer: tap a tube, then tap where the beads should go, until every tube holds one colour.
+A calm, casual bead sort puzzle for iPhone and computer: tap a tube, then tap where the beads should go, until every bead is where it belongs. No stress, just a little break.
 
-Play it: https://zacheryfunch.github.io/BeadSort/
+Play it: https://zacheryfunch.github.io/BeadsAllInPlace/
 
-Made by Zachery Funch and Claude, November 2026.
+Made by Zachery Funch and Claude, November 2026. (Called "Bead Sort" up to version 3.1.)
 
-Each version of the game is saved as its own commit, so older versions can be brought back.
+Each version of the game is saved as its own commit and tag (v1.7, v2.3, v3.0, v3.1, v3.2…), so older versions can be brought back.

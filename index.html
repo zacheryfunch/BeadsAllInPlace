@@ -6,9 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bead Sort">
+<meta name="apple-mobile-web-app-title" content="All In Place">
+<meta name="description" content="Beads All In Place: Sorted Where They Belong. A calm, casual bead sort puzzle: sort the colourful beads into their tubes, relax, take a break.">
+<meta name="keywords" content="bead sort, puzzle, casual, relaxing, calm, cozy, color, ball sort, tube, zen, tidy, organize">
 <meta name="theme-color" content="#1d1b3a">
-<title>Bead Sort</title>
+<title>Beads All In Place: Sorted Where They Belong</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231d1b3a'/%3E%3Crect x='60' y='30' width='60' height='125' rx='30' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='6'/%3E%3Ccircle cx='90' cy='127' r='22' fill='%23ff5d73'/%3E%3Ccircle cx='90' cy='83' r='22' fill='%23ffc93c'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -215,6 +217,7 @@
   .wbox .rb.play b { font-size: 46px; padding-left: 6px; }
   .wbox .rb.play small { font-size: 12px; }
   @keyframes breathe { 50% { box-shadow: 0 7px 0 var(--d), 0 0 0 17px rgba(255,93,115,.08), 0 14px 28px rgba(0,0,0,.45); } }
+  .wsub { text-align: center; font-size: 17px; font-weight: 700; opacity: .8; margin: -8px 0 10px; letter-spacing: .5px; }
   .wfoot { text-align: center; font-size: 13px; opacity: .55; margin-top: 8px; }
   #infoPanel, #settings { z-index: 16; }
   #pause { z-index: 15; background: radial-gradient(circle at 30% 10%, #4a3a8f, #1d1b3a 75%); }
@@ -290,7 +293,7 @@
 <canvas id="fx"></canvas>
 <div id="banner"></div>
 <header>
-  <div class="hbtns"><button class="icon" id="pauseBtn" aria-label="Pause">⏸</button><button class="icon" id="gearBtn" aria-label="Parameters">⚙️</button><button class="icon" id="helpBtn" aria-label="How to play">❓</button><button class="icon" id="raceBtn" aria-label="Two players">👥</button><h1>Bead Sort</h1></div>
+  <div class="hbtns"><button class="icon" id="pauseBtn" aria-label="Pause">⏸</button><button class="icon" id="gearBtn" aria-label="Parameters">⚙️</button><button class="icon" id="helpBtn" aria-label="How to play">❓</button><button class="icon" id="raceBtn" aria-label="Two players">👥</button><h1>Beads All In Place</h1></div>
   <div class="pills"><div class="level total" id="total">★ 0</div><div class="level" id="level">Level 1</div></div>
 </header>
 <div id="race">
@@ -351,7 +354,8 @@
 
 <div class="screen" id="welcome"><div class="wbox">
   <div class="logo"><i style="background:#f03535"></i><i style="background:#fcd02a"></i><i style="background:#3478e6"></i><i style="background:#1f9d55"></i></div>
-  <div class="wtitle">Bead Sort</div>
+  <div class="wtitle">Beads All In Place</div>
+  <div class="wsub">Sorted where they belong</div>
   <div class="ring">
     <button class="rb play" id="wPlay" style="--c:#ff5d73;--d:#c8304a" data-bead="0"><b>▶</b><small>Play</small></button>
     <button class="rb" id="wScores" style="--a:0;--c:#f5b301;--d:#b88400" data-bead="1"><b>🏆</b><small>High scores</small></button>
@@ -367,7 +371,7 @@
 <div class="panel" id="racePanel"><div class="card" id="raceCard"></div></div>
 <div class="countdown" id="countdown"></div>
 <canvas id="confetti"></canvas>
-<div id="ver">v3.1</div>
+<div id="ver">v3.2</div>
 
 <script>
 (() => {
@@ -400,9 +404,11 @@
   const beadFace = c => iconSet === 'animal' ? `<span class="emo">${ANIMAL_ICONS[c]}</span>`
     : iconSet === 'inst' ? `<span class="emo">${INSTR_ICONS[c]}</span>` : symbolSVG(c);
   // ---- version & change log ----
-  const VERSION = '3.1', VERSION_TIME = '28 Nov 2026, 21:16';
+  const VERSION = '3.2', VERSION_TIME = '28 Nov 2026, 23:00';
   const CHANGELOG = [
-    ['3.1', VERSION_TIME, ['⚡ Choose Power-ups or 🔵 Classic when you press Play (or in Parameters). Power-up games give up to 4 stars, classic games 3.',
+    ['3.2', VERSION_TIME, ['✨ New name: Beads All In Place: Sorted Where They Belong (was Bead Sort). Your saves and scores are kept.',
+      '🔗 Share links now open the same website the game was played on.']],
+    ['3.1', '28 Nov 2026, 21:16', ['⚡ Choose Power-ups or 🔵 Classic when you press Play (or in Parameters). Power-up games give up to 4 stars, classic games 3.',
       '🎵 The music changes every 5 levels: new key, faster, and new tunes.', '🔗 Share button: makes a link that opens the game on that seed.',
       'ℹ️ A pop-up explains each power-up the first time you meet it.', '❓ Help button while playing (pauses the game).',
       'Version number in the corner, version time in Credits, and this change log.', 'Fix: 🏠 Home on the pause screen is now a clear green button.']],
@@ -1945,7 +1951,7 @@
   $('saveFile').onclick = async () => {
     saveGame();
     const data = JSON.stringify({ app: 'bead-sort', v: 1, savedAt: new Date().toISOString(), storage: allSaved() });
-    const name = 'bead-sort-save-' + new Date().toISOString().slice(0, 10) + '.json';
+    const name = 'beads-all-in-place-save-' + new Date().toISOString().slice(0, 10) + '.json';
     const msg = $('saveMsg');
     let dl = null;
     try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch { dl = null; }
@@ -1968,7 +1974,7 @@
       Object.entries(d.storage).forEach(([k, v]) => { if (k.startsWith('beadsort-') && typeof v === 'string') localStorage.setItem(k, v); });
       $('saveMsg').textContent = '✅ Loaded! Restarting the game…';
       setTimeout(() => location.reload(), 700);
-    } catch { $('saveMsg').textContent = 'That file isn’t a Bead Sort save.'; }
+    } catch { $('saveMsg').textContent = 'That file isn’t a Beads All In Place save.'; }
     e.target.value = '';
   };
 
@@ -2032,13 +2038,13 @@
   };
 
   // ---- share a link that opens this seed ----
-  const GAME_LINK = 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca';
+  const GAME_LINK = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca';
   async function shareSeed() {
     const link = GAME_LINK + '#seed-' + curSeed;
     const btn = $('shareSeed');
     const flash = txt => { if (btn) btn.textContent = txt; setTimeout(() => { const b2 = $('shareSeed'); if (b2) b2.textContent = '🔗 Share'; }, 1800); };
     try {
-      if (navigator.share) { await navigator.share({ title: 'Bead Sort', text: 'Can you beat this Bead Sort level? Seed ' + curSeed, url: link }); flash('✅ Shared!'); return; }
+      if (navigator.share) { await navigator.share({ title: 'Beads All In Place', text: 'Can you beat this Beads All In Place level? Seed ' + curSeed, url: link }); flash('✅ Shared!'); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(link); flash('✅ Link copied!'); say('🔗 Link copied: paste it to share!'); }
     catch { say('Share link: ' + link); }
