@@ -442,14 +442,14 @@
 
 <div class="panel" id="settings"><div class="card">
   <h2>⚙️ Parameters</h2>
-  <div class="row"><span>🔊 Sounds</span><input type="range" id="sfxVol" min="0" max="100" step="5"></div>
-  <div class="row"><span>🎵 Music</span><input type="range" id="musicVol" min="0" max="100" step="5"></div>
+  <div class="row"><span>🔊 Sounds</span><input type="range" id="sfxVol" min="0" max="300" step="10"></div>
+  <div class="row"><span>🎵 Music</span><input type="range" id="musicVol" min="0" max="300" step="10"></div>
   <div class="row"><span>🔇 Mute all</span><button class="small" id="muteAllBtn"></button></div>
   <div class="row"><span>⌨️ Key labels</span><button class="small" id="keysBtn"></button></div>
   <div class="row"><span>⌨️ Shortcuts</span><button class="small" id="shortcutsBtn">Change…</button></div>
   <div class="pick"><span>Bead sounds</span><div class="seg" data-key="sound"><button data-v="inst"><b>🎹</b>Instruments</button><button data-v="fart"><b>💨</b>Silly</button><button data-v="animal"><b>🐾</b>Animals</button></div></div>
   <div class="pick"><span>🌲 Calm sounds (Casual)</span><div class="seg" data-key="ambient"><button data-v="off"><b>🔕</b>Off</button><button data-v="forest"><b>🌲</b>Forest</button><button data-v="rain"><b>🌧️</b>Rain</button><button data-v="fairies"><b>🧚</b>Fairies</button><button data-v="stream"><b>🏞️</b>Stream</button></div></div>
-  <div class="pick"><span>Music style</span><div class="seg" data-key="music"><button data-v="band"><b>🎵</b>Band</button><button data-v="chip"><b>👾</b>Arcade</button><button data-v="silly"><b>🎪</b>Circus</button></div></div>
+  <div class="pick"><span>Music style</span><div class="seg" data-key="music"><button data-v="band"><b>🎵</b>Band</button><button data-v="chip"><b>👾</b>Arcade</button><button data-v="silly"><b>🎪</b>Circus</button><button data-v="none"><b>🔇</b>None</button></div></div>
   <div class="pick"><span>Play style</span><div class="seg" data-key="style"><button data-v="casual"><b>🌿</b>Casual</button><button data-v="challenge"><b>⚡</b>Challenge</button></div></div>
   <div class="pick"><span>Game mode</span><div class="seg" data-key="mode"><button data-v="power"><b>⚡</b>Power-ups</button><button data-v="classic"><b>🔵</b>Classic beads</button></div>
     <p class="note" style="margin:4px 0 0">Changing it starts this level again with a new seed.</p></div>
@@ -2819,9 +2819,12 @@ var qrcode = function() {
   const beadFace = c => iconSet === 'animal' ? `<span class="emo">${ANIMAL_ICONS[c]}</span>`
     : iconSet === 'inst' ? `<span class="emo">${INSTR_ICONS[c]}</span>` : symbolSVG(c);
   // ---- version & change log ----
-  const VERSION = '4.3', VERSION_TIME = '30 Nov 2026, 15:20';
+  const VERSION = '4.5', VERSION_TIME = '30 Nov 2026, 15:40';
   const CHANGELOG = [
-    ['4.3', VERSION_TIME, ['🌿 The game is calm by default: Casual mode with classic beads. ⚡ Challenge mode and ✨ power-ups are only turned on in ⚙️ Parameters (everyone was switched back to Casual + classic once).']],
+    ['4.5', VERSION_TIME, ['🔗 Share race link: in the race room, send your friend a link that opens the game straight into your race (on the website). The QR code and the 4-letter code still work too.']],
+    ['4.4', '30 Nov 2026, 15:35', ['🔊 Sound and music volume can go up to 3× louder than before, and new players start in the middle. A soft limiter keeps loud sound clean.',
+      '🔇 New music style “None”: no background music, so you can hear the 🌲 calm sounds. The 💧 melting-tube tune still plays.']],
+    ['4.3', '30 Nov 2026, 15:20', ['🌿 The game is calm by default: Casual mode with classic beads. ⚡ Challenge mode and ✨ power-ups are only turned on in ⚙️ Parameters (everyone was switched back to Casual + classic once).']],
     ['4.2', '30 Nov 2026, 15:12', ['▶ Play for a brand-new player shows one clear “Start playing” button (no confusing “Continue” or “Start over” before you’ve played).',
       '👶 New players start in 🌿 Casual with 🔵 classic beads (power-ups can be turned on in ⚙️ Parameters), and get little tips for their first moves.']],
     ['4.1', '29 Nov 2026, 23:45', ['💧 A finished tube melts into glowing liquid of its colour, with a chime in that colour’s notes. Each liquid tube adds its own voice to a tune that keeps playing: the more tubes, the more beautiful.',
@@ -3322,7 +3325,7 @@ var qrcode = function() {
   // iPhones only allow sound after a finished tap, and mute "game" sound with the
   // silent switch. unlock() runs on every tap-release and fixes both.
   let ac = null, sfxBus, musicBus, echo, sfxOn = store.get('beadsort-sfx', true), musicOn = store.get('beadsort-music', true);
-  let sfxVol = store.get('beadsort-sfxvol', 100), musicVol = store.get('beadsort-musicvol', 100);
+  let sfxVol = store.get('beadsort-sfxvol', 150), musicVol = store.get('beadsort-musicvol', 150); // 0–300: 100 = the old loudest, new players start in the middle (150)
   let soundSet = store.get('beadsort-soundset', 'inst'), musicStyle = store.get('beadsort-musicstyle', 'band'), iconSet = store.get('beadsort-icons', 'sym');
   let muteAll = store.get('beadsort-muted', false);
   const sfxGain = () => !muteAll && sfxOn ? sfxVol / 100 : 0;
@@ -3341,8 +3344,12 @@ var qrcode = function() {
     if (ac) return;
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      sfxBus = ac.createGain(); sfxBus.gain.value = sfxGain(); sfxBus.connect(ac.destination);
-      musicBus = ac.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(ac.destination);
+      // a soft limiter at the end, so turning the volume up to 3× stays clean instead of crackling
+      const master = ac.createDynamicsCompressor();
+      master.threshold.value = -8; master.knee.value = 8; master.ratio.value = 12; master.attack.value = .003; master.release.value = .25;
+      master.connect(ac.destination);
+      sfxBus = ac.createGain(); sfxBus.gain.value = sfxGain(); sfxBus.connect(master);
+      musicBus = ac.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(master);
       // a soft echo for the music
       echo = ac.createDelay(1); echo.delayTime.value = .32;
       const fb = ac.createGain(); fb.gain.value = .33;
@@ -3354,7 +3361,7 @@ var qrcode = function() {
       softBus = ac.createBiquadFilter(); softBus.type = 'lowpass'; softBus.frequency.value = 2300; softBus.connect(sfxBus);
       const sw = ac.createGain(); sw.gain.value = .25; softBus.connect(sw).connect(echo);
       // 🌲 calm background sounds have their own volume (they follow the music slider, but not the music on/off)
-      ambBus = ac.createGain(); ambBus.gain.value = ambGain(); ambBus.connect(ac.destination);
+      ambBus = ac.createGain(); ambBus.gain.value = ambGain(); ambBus.connect(master);
     } catch { ac = null; }
   }
   function unlock() {
@@ -3529,6 +3536,7 @@ var qrcode = function() {
     const chord = TONES[kind].map(x => root + x);
     const M = { bus: musicBus };
     liquidTune(t, chord, hz, song);
+    if (musicStyle === 'none') return; // 🔇 no background music: only the 💧 liquid tune (and the calm sounds) play
     if (mood === 'electro') {
       if (step % 4 === 0) note(160, t, .16, { ...M, vol: .38, slideTo: 45 });                                  // kick
       if (step % 8 === 4) noise(t, .1, { bus: musicBus, vol: .16, type: 'bandpass', freq: 1500 });           // clap
@@ -4554,7 +4562,7 @@ var qrcode = function() {
   }
   // the QR code in the race room: on the website it opens the game straight into this room
   function raceQR(code) {
-    const url = inClaude() ? 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca' : GAME_LINK + '#race-' + code;
+    const url = inClaude() ? 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca' : RACE_LINK + '#race-' + code;
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); const d = el('div', { cls: 'qrbox' }); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); return d; }
     catch { return el('div'); }
   }
@@ -4672,7 +4680,8 @@ var qrcode = function() {
       el('h2', { text: '👥 Race room' }),
       el('p', { cls: 'note', text: race.host ? 'Tell your friend this code:' : 'Race code:' }),
       el('div', { cls: 'code', text: race.code }),
-      ...(race.host ? [raceQR(race.code), el('p', { cls: 'note', text: inClaude() ? 'The QR code opens this game. Then your friend taps 👥 and types the code.' : 'Your friend scans this with their phone camera to join.' })] : []),
+      ...(race.host ? [raceQR(race.code), el('p', { cls: 'note', text: inClaude() ? 'The QR code opens this game. Then your friend taps 👥 and types the code.' : 'Your friend scans this with their phone camera to join.' }),
+        el('button', { cls: 'small', text: '🔗 Share race link', onclick: e => shareRace(race.code, e.currentTarget) })] : []),
       list
     ];
     if (race.host) {
@@ -5218,6 +5227,18 @@ var qrcode = function() {
 
   // ---- share a link that opens this seed ----
   const GAME_LINK = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca';
+  // races outside Claude (website, itch.io…) all meet on the website, so race links and QR codes open the website
+  const RACE_LINK = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://zacheryfunch.github.io/BeadsAllInPlace/';
+  // 🔗 a link that opens the game straight into a race (on the website); in Claude it opens the game and says the code
+  async function shareRace(code, btn) {
+    const link = inClaude() ? 'https://claude.ai/artifact/1KaFpK9Fghf3LgvMDUJmca' : RACE_LINK + '#race-' + code;
+    const text = inClaude() ? `Race me in Beads All In Place! Open the game, tap 👥 and type the code ${code}` : `Race me in Beads All In Place! Tap the link to join my race (code ${code})`;
+    const flash = t => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = '🔗 Share race link'; }, 1800); } };
+    try { if (navigator.share) { await navigator.share({ title: 'Beads All In Place race', text, url: link }); flash('✅ Shared!'); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + '\n' + link); flash('✅ Link copied!'); }
+    catch { flash('Code ' + code); }
+  }
   async function shareSeed() {
     const link = GAME_LINK + '#seed-' + curSeed;
     const btn = $('shareSeed');

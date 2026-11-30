@@ -7,4 +7,4 @@ Play it: https://zacheryfunch.github.io/BeadsAllInPlace/
 
 Made by Zachery Funch and Claude, November 2026. (Called "Bead Sort" up to version 3.1.)
 
-Each version of the game is saved as its own commit and tag (v1.7, v2.3, v3.0, v3.1, v3.2, v4.3…), so older versions can be brought back.
+Each version of the game is saved as its own commit and tag (v1.7, v2.3, v3.0, v3.1, v3.2, v4.3, v4.5…), so older versions can be brought back.
