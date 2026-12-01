@@ -209,6 +209,11 @@
   #race .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff9b54, #ff5d73); border-radius: 999px; transition: width .4s ease; }
   #race .bar.me i { background: linear-gradient(90deg, #7dffb0, #3cc7ff); }
   .frozen #race .bar { background: rgba(18,50,77,.15); }
+  /* 👀 a small live copy of the friend's tubes */
+  #peek { display: flex; gap: 3px; justify-content: center; align-items: flex-end; margin: 0 0 6px; min-height: 0; }
+  #peek .pt { width: 11px; padding: 1px; border: 1.5px solid rgba(255,255,255,.45); border-top: 0; border-radius: 0 0 6px 6px; display: flex; flex-direction: column-reverse; gap: 1px; align-items: center; }
+  #peek .pb { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 -1px 2px rgba(0,0,0,.3); }
+  #peek .pt.full { border-color: var(--lq); box-shadow: 0 0 6px var(--lq); }
 
   /* ---- welcome screen ---- */
   .screen { position: fixed; inset: 0; z-index: 14; display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -410,6 +415,7 @@
 <div id="race">
   <div class="who"><span id="raceThem">Opponent</span><span id="raceThemTxt"></span></div>
   <div class="bar"><i id="raceThemBar"></i></div>
+  <div id="peek" aria-label="Your friend's beads"></div>
   <div class="who"><span>You</span><span id="raceMeTxt"></span></div>
   <div class="bar me"><i id="raceMeBar"></i></div>
 </div>
@@ -2819,9 +2825,11 @@ var qrcode = function() {
   const beadFace = c => iconSet === 'animal' ? `<span class="emo">${ANIMAL_ICONS[c]}</span>`
     : iconSet === 'inst' ? `<span class="emo">${INSTR_ICONS[c]}</span>` : symbolSVG(c);
   // ---- version & change log ----
-  const VERSION = '4.5', VERSION_TIME = '30 Nov 2026, 15:40';
+  const VERSION = '4.6', VERSION_TIME = '30 Nov 2026, 16:10';
   const CHANGELOG = [
-    ['4.5', VERSION_TIME, ['🔗 Share race link: in the race room, send your friend a link that opens the game straight into your race (on the website). The QR code and the 4-letter code still work too.']],
+    ['4.6', VERSION_TIME, ['🤝 Co-op! In 👥 Two players, tap “Play together”. You each sort the same calm board side by side; every tube you finish sends your friend a ⚡ (up to 3), and you win together when both boards are sorted.',
+      '👀 In races and co-op you see a small live copy of your friend’s beads under their bar.']],
+    ['4.5', '30 Nov 2026, 15:40', ['🔗 Share race link: in the race room, send your friend a link that opens the game straight into your race (on the website). The QR code and the 4-letter code still work too.']],
     ['4.4', '30 Nov 2026, 15:35', ['🔊 Sound and music volume can go up to 3× louder than before, and new players start in the middle. A soft limiter keeps loud sound clean.',
       '🔇 New music style “None”: no background music, so you can hear the 🌲 calm sounds. The 💧 melting-tube tune still plays.']],
     ['4.3', '30 Nov 2026, 15:20', ['🌿 The game is calm by default: Casual mode with classic beads. ⚡ Challenge mode and ✨ power-ups are only turned on in ⚙️ Parameters (everyone was switched back to Casual + classic once).']],
@@ -3297,17 +3305,18 @@ var qrcode = function() {
       el.addEventListener('pointerdown', e => { e.preventDefault(); tap(i, el, e); });
       board.appendChild(el);
     });
-    $('level').textContent = (genCasual && !race ? '🌿 ' : '') + (race ? 'Race · Lv ' + level : seedPlay ? 'Seed · Lv ' + level : gamesIn(level) > 1 ? `Lv ${level} · ${game}/${gamesIn(level)}` : 'Level ' + level);
+    $('level').textContent = (genCasual && !race ? '🌿 ' : '') + (race ? (race.coop ? '🤝 Co-op · Lv ' : 'Race · Lv ') + level : seedPlay ? 'Seed · Lv ' + level : gamesIn(level) > 1 ? `Lv ${level} · ${game}/${gamesIn(level)}` : 'Level ' + level);
     $('total').textContent = '★ ' + totalStars();
     const now = starsFor(moves, par, extraUsed || (helpUsed && !genCasual));
-    document.body.classList.toggle('casual', genCasual && !race);
+    document.body.classList.toggle('casual', genCasual && (!race || race.coop));
     $('moves').innerHTML = race ? `Moves <b>${moves}</b>`
       : `Moves <b>${moves}</b> &nbsp;·&nbsp; Goal <b>${par}</b> &nbsp;<span class="stars">${starStr(now)}</span>`;
     $('moves').className = 'moves' + (!race && moves > par ? ' over' : '');
     $('undo').disabled = !history.length;
-    $('rewind').disabled = !!race || !history.length;
-    $('hintBtn').disabled = !!race;
-    $('extra').disabled = extraUsed || !!race; // no extra tube in a race
+    const racing = !!race && !race.coop; // 🤝 co-op keeps the calm helpers
+    $('rewind').disabled = racing || !history.length;
+    $('hintBtn').disabled = racing;
+    $('extra').disabled = extraUsed || racing; // no extra tube in a race
     if (race) sendProgress();
     if (!$('copySeed') || $('copySeed').textContent === '🖱️ Copy' || !$('seedCode') || $('seedCode').textContent !== curSeed) showSeed();
     saveGame();
@@ -3475,7 +3484,7 @@ var qrcode = function() {
     else if (soundSet === 'animal') (ANIMALS[c] || ANIMALS[0])(Math.max(.6, Math.min(1.7, f / hz(72))), t);
     else play(f, t);
   }
-  const soft = () => genCasual && !race && !!softBus;
+  const soft = () => genCasual && (!race || race.coop) && !!softBus;
   const softly = fn => { routeBus = softBus; try { fn(); } finally { routeBus = null; } };
   const sfx = {
     pick()     { if (soft()) { const t = now(); return softly(() => { note(hz(79), t, .22, { vol: .07, attack: .02 }); note(hz(91), t + .03, .3, { vol: .025, attack: .02 }); }); }
@@ -3893,7 +3902,7 @@ var qrcode = function() {
   const toolsOn = () => !!tubes && !!start && (toolFinds.length > 0 || start.some(t => t.some(isFind)));
   const toolLeft = k => Math.max(0, toolFinds.filter(u => u.kind === k).length - toolUses.filter(u => u.kind === k).length);
   const starFx = () => Date.now() < starFxUntil;
-  const trayOn = () => (toolsOn() || pocketOn()) && !race;
+  const trayOn = () => (toolsOn() && !race) || pocketOn();
   function updateTray() {
     const on = trayOn();
     $('tray').classList.toggle('show', on);
@@ -3992,6 +4001,7 @@ var qrcode = function() {
       el.querySelectorAll('.bead').forEach(b => b.classList.add('meltnow'));
       el.appendChild(Object.assign(document.createElement('div'), { className: 'liquid melt' }));
       sfx.melt(col(t[0]));
+      if (race && race.coop) coopGift(col(t[0]));
       if (liquid.size === 1) setTimeout(() => say('💧 Melted! Every finished tube adds to the music'), 300);
     });
   }
@@ -4001,7 +4011,7 @@ var qrcode = function() {
   // =====================================================================
   let zaps = store.get('beadsort-zaps', 1), hearts = store.get('beadsort-hearts', 1), casualWins = store.get('beadsort-casualwins', 0);
   let zapArmed = false, zapPick = null, zapLog = []; // zapLog: history length of each zap this level (so Undo gives it back)
-  const pocketOn = () => !!tubes && genCasual && !race;
+  const pocketOn = () => !!tubes && genCasual && (!race || race.coop);
   const saveBag = () => { store.set('beadsort-zaps', zaps); store.set('beadsort-hearts', hearts); };
   function refundZaps() { const back = zapLog.filter(at => at > history.length).length; if (back) { zaps += back; zapLog = zapLog.filter(at => at <= history.length); saveBag(); } }
   function earnCasual() { // after a Casual win: a heart every level (max 3), lightning every 3 levels
@@ -4122,7 +4132,7 @@ var qrcode = function() {
   }
   function ambienceTick() {
     if (!ac || ac.state !== 'running' || !ambBus) return;
-    const want = ambientPref !== 'off' && tubes && genCasual && !race && !paused && !$('welcome').classList.contains('show') ? ambientPref : null;
+    const want = ambientPref !== 'off' && tubes && genCasual && (!race || race.coop) && !paused && !$('welcome').classList.contains('show') ? ambientPref : null;
     if (want !== ambNow) {
       stopBed(); ambNow = want; ambNext = ac.currentTime + 1;
       if (want === 'forest') ambBed = [bedNoise('lowpass', 500, .5, .05), bedNoise('bandpass', 1800, .7, .012)];
@@ -4305,7 +4315,7 @@ var qrcode = function() {
 
   // 💡 Hint: light up one good next move.
   $('hintBtn').onclick = () => {
-    if (race || won) return;
+    if ((race && !race.coop) || won) return;
     if (flying.size) { say('Wait for the beads to land…'); return; }
     thinking($('hintBtn'), () => {
       let b = bestFinish(tubes);
@@ -4614,13 +4624,14 @@ var qrcode = function() {
     const saveName = () => { myName = cleanName(name.value) || 'Player'; store.set('beadsort-name', myName); };
     panel(
       el('h2', { text: '👥 Two players' }),
-      el('p', { cls: 'note', text: 'Race a friend on their own phone. You both get exactly the same beads. Fewest moves wins; if it’s a tie, the faster time wins!' }),
+      el('p', { cls: 'note', text: '🏁 Race: same beads, fewest moves wins (a tie goes to the faster time). 🤝 Co-op: calm, you each sort your board, help each other with gifts and win together. You see your friend’s beads live in both.' }),
       el('p', { cls: 'note', text: inClaude() ? 'Both players open this game from its Claude link, signed in to Claude.' : 'Both players open this game on its website. Your friend scans the QR code in the race room, or taps 👥 and types the code.' }),
       name,
-      el('button', { text: 'Start a race', style: 'margin-top:12px', onclick: () => { saveName(); startRace(newCode(), true); } }),
+      el('button', { text: '🏁 Start a race', style: 'margin-top:12px', onclick: () => { saveName(); startRace(newCode(), true, false); } }),
+      el('button', { cls: 'green', text: '🤝 Play together (co-op)', onclick: () => { saveName(); startRace(newCode(), true, true); } }),
       el('p', { cls: 'note', text: '…or type the code from your friend’s phone:' }),
       code,
-      el('button', { cls: 'alt', text: 'Join race', onclick: () => {
+      el('button', { cls: 'alt', text: 'Join', onclick: () => {
         if (code.value.length !== 4) { showRaceHome('The code has 4 letters'); return; }
         saveName(); startRace(code.value, false);
       } }),
@@ -4630,7 +4641,7 @@ var qrcode = function() {
   }
 
   const onGithub = () => /github\.io$/.test(location.hostname);
-  async function startRace(code, host) {
+  async function startRace(code, host, coop = false) {
     panel(el('h2', { text: 'Connecting…' }), el('p', { cls: 'note', text: 'Opening the race room' }));
     const lobby = await getRoom();
     if (!lobby) {
@@ -4648,10 +4659,11 @@ var qrcode = function() {
       return;
     }
     race = { code, host, room, peers: room.peers(), level, round: 0, lastGo: 0, running: false, counting: false, ready: false, doneMs: 0, doneMoves: 0, p0: 0,
-             savedLevel: level, savedGame: game, oppDoneSeen: false, decided: false, joinedAt: Date.now() };
+             savedLevel: level, savedGame: game, oppDoneSeen: false, decided: false, joinedAt: Date.now(),
+             coop, gifts: 0, giftsSeen: 0, giftsGot: 0, gifted: new Set() };
     room.onPeers(ch => { if (!race || race.room !== room) return; race.peers = ch.peers; onRoomChange(); },
                  () => { if (race && race.room === room) { say('Lost the connection to the race'); } });
-    room.presence({ name: myName, host, level, round: 0, go: 0, prog: 0, mv: 0, done: 0, ready: false }).catch(() => {});
+    room.presence({ name: myName, host, level, round: 0, go: 0, prog: 0, mv: 0, done: 0, ready: false, coop, gifts: 0, b: '' }).catch(() => {});
     setTimeout(() => { if (race && race.room === room && !others().length && $('racePanel').classList.contains('show')) showLobby(); }, 12000); // show the "can't see your friend?" tip
     showLobby();
   }
@@ -4677,8 +4689,8 @@ var qrcode = function() {
     list.appendChild(el('div', {}, [el('span', { text: myName + ' (you)' }), el('span', { text: tag(race.host, race.ready) })]));
     others().forEach(p => list.appendChild(el('div', {}, [el('span', { text: peerName(p) }), el('span', { text: tag(p.presence && p.presence.host, p.presence && p.presence.ready === true) })])));
     const kids = [
-      el('h2', { text: '👥 Race room' }),
-      el('p', { cls: 'note', text: race.host ? 'Tell your friend this code:' : 'Race code:' }),
+      el('h2', { text: curCoop() ? '🤝 Co-op room' : '👥 Race room' }),
+      el('p', { cls: 'note', text: race.host ? 'Tell your friend this code:' : 'Room code:' }),
       el('div', { cls: 'code', text: race.code }),
       ...(race.host ? [raceQR(race.code), el('p', { cls: 'note', text: inClaude() ? 'The QR code opens this game. Then your friend taps 👥 and types the code.' : 'Your friend scans this with their phone camera to join.' }),
         el('button', { cls: 'small', text: '🔗 Share race link', onclick: e => shareRace(race.code, e.currentTarget) })] : []),
@@ -4687,26 +4699,67 @@ var qrcode = function() {
     if (race.host) {
       const lv = el('b', { text: race.level, style: 'display:inline-block;min-width:34px;text-align:center' });
       const setLv = d => { race.level = Math.max(1, Math.min(maxLevel, race.level + d)); lv.textContent = race.level; race.room.presence({ level: race.level }).catch(() => {}); };
+      const modeSeg = el('div', { cls: 'seg modeSeg' }, [
+        el('button', { innerHTML: '<b>🏁</b>Race', onclick: () => setCoop(false) }),
+        el('button', { innerHTML: '<b>🤝</b>Co-op', onclick: () => setCoop(true) })]);
+      [...modeSeg.children].forEach((b, i) => b.classList.toggle('on', (i === 1) === race.coop));
+      kids.push(modeSeg);
       kids.push(el('div', { cls: 'row' }, [el('span', { text: 'Level' }),
         el('span', {}, [el('button', { cls: 'small', text: '−', onclick: () => setLv(-1) }), document.createTextNode(' '), lv, document.createTextNode(' '), el('button', { cls: 'small', text: '+', onclick: () => setLv(1) })])]));
     } else {
       const h = hostPeer();
-      kids.push(el('p', { cls: 'note', text: h ? `Level ${+h.presence.level || 1} (${peerName(h)} picks the level)` : 'Looking for the host…' }));
+      kids.push(el('p', { cls: 'note', text: h ? `${h.presence.coop ? '🤝 Co-op' : '🏁 Race'} · Level ${+h.presence.level || 1} (${peerName(h)} picks)` : 'Looking for the host…' }));
     }
     const friend = others().length > 0;
     kids.push(el('button', { cls: race.ready ? 'alt' : 'green', text: race.ready ? '✅ Ready! Tap to cancel' : '✋ I’m ready', onclick: () => setReady(!race.ready) }));
     kids.push(el('p', { cls: 'note', text: !friend ? (inClaude() ? 'Waiting for a friend… They open the same Claude link, tap 👥 and type the code.' : 'Waiting for a friend… They scan the QR code, or open the game, tap 👥 and type the code.')
-      : race.ready ? 'When everyone is ready: red, orange, green, GO! Fewest moves wins; a tie goes to the faster time.' : 'Press ✋ I’m ready. The race starts when everyone is ready.' }));
+      : race.ready ? (curCoop() ? 'When everyone is ready: red, orange, green, GO! Sort your board, send gifts, win together.' : 'When everyone is ready: red, orange, green, GO! Fewest moves wins; a tie goes to the faster time.') : 'Press ✋ I’m ready. It starts when everyone is ready.' }));
     if (!friend && Date.now() - race.joinedAt > 10000) kids.push(el('p', { cls: 'note', style: 'text-align:left;color:#b05a00;opacity:1',
       text: inClaude() ? 'Can’t see your friend? Check: both opened the Claude link (not the website), both are signed in to Claude, the code is the same, and your friend has been invited to the game in Claude (Share → invite). A public link can’t join a race.'
         : 'Can’t see your friend? Check: both phones are on the internet, both opened the website (not the Claude link), and the code is the same. Finding each other can take up to 30 seconds.' }));
-    kids.push(el('button', { cls: 'ghost', text: race.running ? '✖ Leave race' : '✖ Leave', onclick: () => { closePanel(); leaveRace(); } }));
-    if (race.running) kids.push(el('button', { cls: 'ghost', text: 'Back to the race', onclick: closePanel }));
+    kids.push(el('button', { cls: 'ghost', text: race.running ? (race.coop ? '✖ Leave co-op' : '✖ Leave race') : '✖ Leave', onclick: () => { closePanel(); leaveRace(); } }));
+    if (race.running) kids.push(el('button', { cls: 'ghost', text: 'Back to the game', onclick: closePanel }));
     panel(...kids);
   }
 
+  // the host picks race or co-op; everyone follows the host
+  const curCoop = () => { if (!race) return false; if (race.host) return race.coop; const h = hostPeer(); return h ? !!h.presence.coop : race.coop; };
+  function setCoop(v) { if (!race || !race.host) return; race.coop = v; race.room.presence({ coop: v }).catch(() => {}); showLobby(); }
+  // 👀 my board, packed small so the other phone can draw it
+  const packBoard = () => tubes ? tubes.map(t => t.map(x => String.fromCharCode(48 + x)).join('')).join('.') : '';
+  function drawPeek() {
+    const box = $('peek'); if (!box) return;
+    const o = race && opponent(), b = o && o.presence && typeof o.presence.b === 'string' ? o.presence.b : '';
+    box.innerHTML = '';
+    if (!b) return;
+    const ts = b.split('.').slice(0, 24).map(x => [...x].slice(0, 12).map(ch => ch.charCodeAt(0) - 48));
+    const cap = Math.max(4, ...ts.map(t => t.length));
+    ts.forEach(t => {
+      const tube = el('div', { cls: 'pt' }); tube.style.height = (cap * 9 + 3) + 'px';
+      t.forEach(v => { const d = el('div', { cls: 'pb' }); const c = v % 16; d.style.background = c === 15 || !COLORS[c] ? 'rgba(255,255,255,.65)' : COLORS[c][0]; tube.appendChild(d); });
+      if (t.length === cap && t.every(v => v % 16 === t[0] % 16) && COLORS[t[0] % 16]) { tube.classList.add('full'); tube.style.setProperty('--lq', COLORS[t[0] % 16][0]); }
+      box.appendChild(tube);
+    });
+  }
+  // 🎁 co-op: a finished tube sends your friend a ⚡ (you can receive up to 3 each game)
+  function coopGift(c) {
+    if (!race || !race.coop || !race.running || race.gifted.has(c)) return;
+    race.gifted.add(c); race.gifts++;
+    race.room.presence({ gifts: race.gifts }).catch(() => {});
+    setTimeout(() => say(`🎁 You sent ${opponent() ? peerName(opponent()) : 'your friend'} a ⚡!`), 900);
+  }
+  function coopReceive(o) {
+    const g = +o.presence.gifts || 0;
+    if (g <= race.giftsSeen) return;
+    const n = g - race.giftsSeen; race.giftsSeen = g;
+    if (!race.running) return;
+    const take = Math.min(n, 3 - race.giftsGot);
+    if (take > 0) { race.giftsGot += take; zaps += take; saveBag(); updateTray(); sfx.heart(); showBanner(`🎁 ${peerName(o)} sent you ⚡ lightning!`, '#9ff0ff'); }
+    else showBanner(`💧 ${peerName(o)} finished a tube!`, '#9ff0ff');
+  }
   function onRoomChange() {
     if (!race) return;
+    drawPeek();
     if ($('racePanel').classList.contains('show')) showLobby();
     // the host pressed Start: everyone begins together
     if (!race.host) {
@@ -4716,15 +4769,17 @@ var qrcode = function() {
         race.lastGo = go;
         race.level = Math.max(1, Math.min(99, +h.presence.level || 1)); // same level as the host (was capped at 30: different beads above it)
         race.round = +h.presence.round || 0;
+        race.coop = !!h.presence.coop;
         beginCountdown();
       }
     }
     checkAllReady();
     updateRaceBars();
     const o = opponent();
-    if (o && +o.presence.done && !race.oppDoneSeen && race.running) {
+    if (o && race.coop) coopReceive(o);
+    if (o && +o.presence.done && !race.oppDoneSeen && (race.running || race.doneMs)) {
       race.oppDoneSeen = true;
-      showBanner(peerName(o) + ' finished in ' + (+o.presence.mv || 0) + ' moves!', '#ff9b54');
+      showBanner(race.coop ? `🤝 ${peerName(o)} finished! ${race.doneMs ? '' : 'You’ve got this!'}` : peerName(o) + ' finished in ' + (+o.presence.mv || 0) + ' moves!', race.coop ? '#7dffb0' : '#ff9b54');
     }
     if (race.doneMs && $('win').classList.contains('show')) showRaceResult();
   }
@@ -4732,7 +4787,7 @@ var qrcode = function() {
   function hostGo() {
     if (!race || !race.host) return;
     race.round++; race.lastGo = Date.now();
-    race.room.presence({ level: race.level, round: race.round, go: race.lastGo, prog: 0, mv: 0, done: 0 }).catch(() => {});
+    race.room.presence({ level: race.level, round: race.round, go: race.lastGo, prog: 0, mv: 0, done: 0, coop: race.coop }).catch(() => {});
     beginCountdown();
   }
   function raceAgain() { if (race) setReady(!race.ready); }
@@ -4742,14 +4797,17 @@ var qrcode = function() {
   function beginCountdown() {
     closePanel(); $('win').classList.remove('show'); $('settings').classList.remove('show'); $('replayScr').classList.remove('show'); hideDoneBar();
     race.running = false; race.counting = true; race.doneMs = 0; race.doneMoves = 0; race.oppDoneSeen = false; race.decided = false;
+    race.gifts = 0; race.giftsGot = 0; race.gifted = new Set(); const o0 = opponent(); race.giftsSeen = o0 ? +o0.presence.gifts || 0 : 0;
     race.ready = false; race.room.presence({ ready: false }).catch(() => {});
     level = race.level; game = 1;
     seedNum = codeNum(race.code) * 50 + race.round + 7; // same code + round = same beads on every phone
     $('race').classList.add('show'); // show the bars first so the tubes size to the space left
-    genPower = true; genCasual = false; // races always use power-ups and Challenge rules, so both phones get the same beads
+    if (race.coop) { genPower = false; genCasual = true; } // 🤝 co-op is calm: Casual rules, classic beads (same on both phones)
+    else { genPower = true; genCasual = false; }           // races always use power-ups and Challenge rules, so both phones get the same beads
     setPuzzle(generate(level, seedNum));
     race.p0 = rawProgress(tubes);
-    race.room.presence({ prog: 0, mv: 0, done: 0 }).catch(() => {});
+    race.room.presence({ prog: 0, mv: 0, done: 0, gifts: 0, b: packBoard() }).catch(() => {});
+    $('race').classList.toggle('coop', race.coop);
     updateRaceBars();
     const cd = $('countdown');
     let n = 0;
@@ -4760,7 +4818,7 @@ var qrcode = function() {
       else {
         sfx.extra();
         race.running = true; race.counting = false; paused = false; resetClock(); resetHeat(); render();
-        say('Go go go! 🏁');
+        say(race.coop ? 'Let’s sort together! 🤝' : 'Go go go! 🏁');
         setTimeout(() => cd.classList.remove('show'), 700);
       }
     };
@@ -4776,7 +4834,8 @@ var qrcode = function() {
   function sendProgress() {
     if (!race || !race.room) return;
     const p = Math.round(myProgress() * 100) / 100;
-    if (p !== race.lastSent || moves !== race.lastMv) { race.lastSent = p; race.lastMv = moves; race.room.presence({ prog: p, mv: moves }).catch(() => {}); }
+    const b = packBoard();
+    if (p !== race.lastSent || moves !== race.lastMv || b !== race.lastB) { race.lastSent = p; race.lastMv = moves; race.lastB = b; race.room.presence({ prog: p, mv: moves, b }).catch(() => {}); }
     updateRaceBars();
   }
   function updateRaceBars() {
@@ -4801,6 +4860,7 @@ var qrcode = function() {
   }
   // 🏆 fewest moves wins; if the moves are equal, the faster time wins
   function showRaceResult(first = false) {
+    if (race.coop) { showCoopResult(first); return; }
     const o = opponent();
     const od = o ? +o.presence.done || 0 : 0, om = o ? +o.presence.mv || 0 : 0;
     const decided = !o || !!od;
@@ -4823,11 +4883,32 @@ var qrcode = function() {
     if (decided && !race.decided) { race.decided = true; if (iWon) confetti(); else if (!first) sfx.nope(); }
   }
 
+  // 🤝 co-op: you win together when both boards are sorted
+  function showCoopResult(first = false) {
+    const o = opponent();
+    const od = o ? +o.presence.done || 0 : 0, om = o ? +o.presence.mv || 0 : 0;
+    const both = !o || !!od;
+    $('winStars').parentElement.style.display = 'none';
+    $('winTStars').parentElement.style.display = 'none';
+    $('winTitle').textContent = both ? 'Sorted together! 🤝' : 'Your board is done! ⏳';
+    $('winText').textContent = !o ? `You: ${mvs(race.doneMoves)}.`
+      : both ? `You: ${mvs(race.doneMoves)} · ${peerName(o)}: ${mvs(om)} · Together: ${mvs(race.doneMoves + om)}. Great teamwork!`
+      : `You: ${mvs(race.doneMoves)}. ${peerName(o)} is still sorting (${Math.round((+o.presence.prog || 0) * 100)}%). Cheer them on!`;
+    $('next').textContent = '✖ Leave co-op';
+    $('winHome').style.display = 'none';
+    $('backMine').style.display = 'none';
+    $('retry').style.display = '';
+    const oReady = o && o.presence && o.presence.ready === true;
+    $('retry').textContent = race.ready ? '✅ Ready! Waiting for ' + (o ? peerName(o) : 'a friend') + '…' : '✋ Play another together' + (oReady ? ` (${peerName(o)} is ready)` : '');
+    $('win').classList.add('show'); paintKeyBadges();
+    if (first) sfx.win();
+    if (both && !race.decided) { race.decided = true; confetti(); if (!first) sfx.win(); }
+  }
   function leaveRace() {
     if (!race) return;
     const r = race; race = null;
     r.room.leave().catch(() => {});
-    $('race').classList.remove('show');
+    $('race').classList.remove('show', 'coop'); $('peek').innerHTML = '';
     $('countdown').classList.remove('show');
     $('win').classList.remove('show');
     level = r.savedLevel; game = r.savedGame;
