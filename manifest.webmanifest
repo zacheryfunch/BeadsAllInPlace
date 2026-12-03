@@ -1,0 +1,16 @@
+{
+  "name": "Beads All In Place",
+  "short_name": "All In Place",
+  "description": "A calm bead-sorting puzzle with 16,777,216 different puzzles for every game. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d1b3a",
+  "theme_color": "#1d1b3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
